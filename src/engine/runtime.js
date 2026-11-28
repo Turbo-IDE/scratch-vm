@@ -493,6 +493,9 @@ class Runtime extends EventEmitter {
             caseSensitiveLists: false
         };
 
+        // mistwarp: khi true, monitor x/y hiển thị giá trị float thô (không làm tròn)
+        this.showRawCoordinates = false;
+
         this.compilerOptions = {
             enabled: true,
             warpTimer: false
