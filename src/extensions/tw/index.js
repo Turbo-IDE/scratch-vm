@@ -25,7 +25,7 @@ class MistWarpBlocks {
     getInfo () {
         return {
             id: 'tw',
-            name: 'MistWarp',
+            name: 'Turbo-IDE',
             color1: '#ff4c4c',
             color2: '#e64444',
             color3: '#c73a3a',

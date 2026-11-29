@@ -69,8 +69,8 @@ class MistWarpPlayers {
             name: 'Players',
             ...COLORS.players,
             blocks: [
-                {opcode: 'loggedIn', blockType: BlockType.BOOLEAN, text: 'signed in to MistWarp?'},
-                {opcode: 'username', blockType: BlockType.REPORTER, text: 'my MistWarp username'},
+                {opcode: 'loggedIn', blockType: BlockType.BOOLEAN, text: 'signed in to Turbo-IDE?'},
+                {opcode: 'username', blockType: BlockType.REPORTER, text: 'my Turbo-IDE username'},
                 {opcode: 'avatar',
                     blockType: BlockType.REPORTER,
                     text: 'avatar URL for [USER]',
@@ -90,7 +90,7 @@ class MistWarpPlayers {
                         KIND: {type: ArgumentType.STRING, menu: 'profileImageKind'},
                         USER: {type: ArgumentType.STRING, defaultValue: 'username'}
                     }},
-                {opcode: 'userId', blockType: BlockType.REPORTER, text: 'my MistWarp user ID'}
+                {opcode: 'userId', blockType: BlockType.REPORTER, text: 'my Turbo-IDE user ID'}
             ],
             menus: {
                 profileImageKind: {acceptReporters: true, items: ['avatar', 'banner']}
@@ -128,7 +128,7 @@ class MistWarpPlayers {
         const kind = String(args.KIND || 'avatar');
         const username = String(args.USER || '').toLowerCase();
         const url = kind === 'banner' ? this.banner({USER: username}) : this.avatar({USER: username});
-        const name = `MistWarp ${kind} ${username}`;
+        const name = `Turbo-IDE ${kind} ${username}`;
         const existing = util.target.getCostumeIndexByName(name);
         if (existing !== -1) {
             util.target.setCostume(existing);
@@ -834,7 +834,7 @@ class MistWarpInventory {
         if (!item || !item.visual || !item.visual.url) {
             throw new Error('Load the inventory and choose an owned item first');
         }
-        await showImageOnTarget(this.runtime, util, item.visual.url, `MistWarp item ${item.id}`);
+        await showImageOnTarget(this.runtime, util, item.visual.url, `Turbo-IDE item ${item.id}`);
     }
 
     async award (args) {

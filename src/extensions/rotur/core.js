@@ -230,7 +230,7 @@ const createSdkHost = runtime => {
         (runtime && runtime.projectName) ||
         (typeof document !== 'undefined' && document.title) || ''
     ).trim();
-    const systemName = () => (projectLabel() ? `MistWarp: ${projectLabel().slice(0, 64)}` : 'MistWarp');
+    const systemName = () => (projectLabel() ? `Turbo-IDE: ${projectLabel().slice(0, 64)}` : 'Turbo-IDE');
     const getClient = () => {
         if (!clientPromise) {
             clientPromise = (async () => {
@@ -586,12 +586,12 @@ const run = async (extension, spec, args) => {
             `https://mistwarp.org/project/${encodeURIComponent(pid)}` :
             'https://mistwarp.org';
         const name = (host.projectName && host.projectName()) ||
-            runtime.projectName || 'a MistWarp project';
+            runtime.projectName || 'a Turbo-IDE project';
         const verb = String(args.VERB || 'Playing').trim() || 'Playing';
         const image = args.IMAGE || (host.projectImage && host.projectImage()) || '';
         const activity = {
             id: activityId,
-            title: `${verb} on MistWarp`,
+            title: `${verb} on Turbo-IDE`,
             status: args.DETAILS ? `${name} · ${args.DETAILS}` : name,
             url: projectUrl,
             application: {name: 'MistWarp', url: projectUrl},

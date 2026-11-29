@@ -1,7 +1,7 @@
 const unavailableHost = {
     whenReady: () => Promise.resolve(),
     getUser: () => ({loggedIn: false, username: '', id: ''}),
-    call: method => Promise.reject(new Error(`MistWarp Games is unavailable here (${method})`))
+    call: method => Promise.reject(new Error(`Turbo-IDE Games is unavailable here (${method})`))
 };
 
 const createParentHost = () => {
@@ -36,7 +36,7 @@ const createParentHost = () => {
         if (data.ok) {
             request.resolve(data.result);
         } else {
-            request.reject(new Error(data.error || 'MistWarp Games request failed'));
+            request.reject(new Error(data.error || 'Turbo-IDE Games request failed'));
         }
     });
     window.addEventListener('message', event => {

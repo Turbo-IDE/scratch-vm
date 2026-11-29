@@ -2,6 +2,6 @@
 // This can be accessed externally on `vm.runtime.platform`
 
 module.exports = {
-    name: 'Mistwarp',
-    url: 'https://mistwarp.org/'
+    name: 'Turbo-IDE',
+    url: 'https://studio.turboshare.org.uk/'
 };
