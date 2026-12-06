@@ -153,7 +153,15 @@ const _persistentReadImage = async asset => {
             await new Promise(resolve => setTimeout(resolve, (i * 500) + (Math.random() * 100)));
         }
     }
-    throw firstError;
+    // createImageBitmap rejects some valid bitmaps in certain browsers (notably
+    // Chrome under load), while the <img> decoder is more lenient. Fall back to
+    // it before giving up, so a decodable image does not become a broken
+    // placeholder whose non-binary asset later breaks saving the project.
+    try {
+        return await readAsImageElement(asset.encodeDataURI());
+    } catch (e) {
+        throw firstError || e;
+    }
 };
 
 // Browsers break when we do too many createImageBitmap at the same time.
