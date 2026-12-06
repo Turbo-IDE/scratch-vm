@@ -38,6 +38,24 @@ const fields = (value, keys) => Object.fromEntries(keys.filter(key => typeof val
     .map(key => [key, value[key]]));
 const assetFields = ['name', 'md5', 'assetId', 'dataFormat', 'rotationCenterX', 'rotationCenterY',
     'bitmapResolution', 'rate', 'sampleCount', 'format', 'mwEditId'];
+const isBinaryData = data => data instanceof ArrayBuffer || ArrayBuffer.isView(data);
+// The runtime's default asset for a costume/sound's type, used as a safe
+// stand-in when a broken asset holds non-binary data (e.g. a plain object left
+// behind by a failed image decode). Sounds have no default and yield null.
+const defaultAssetFor = (runtime, source) => {
+    const storage = runtime && runtime.storage;
+    if (!storage || !storage.defaultAssetId || !storage.AssetType) return null;
+    const format = source && source.assetType ? source.assetType.runtimeFormat :
+        source && source.dataFormat;
+    let id = null;
+    if (format === storage.AssetType.ImageVector.runtimeFormat || format === 'svg') {
+        id = storage.defaultAssetId.ImageVector;
+    } else if (format === storage.AssetType.ImageBitmap.runtimeFormat ||
+        ['png', 'jpg', 'jpeg', 'bmp', 'gif'].includes(format)) {
+        id = storage.defaultAssetId.ImageBitmap;
+    }
+    return id ? storage.get(id) : null;
+};
 const dictDiff = (before, after) => {
     const changes = {};
     for (const key of new Set([...Object.keys(before || {}), ...Object.keys(after || {})])) {
@@ -178,6 +196,31 @@ class EditingCommands {
     snapshot (includeCode = true, targetId = null) {
         return this.vm.runtime.targets.filter(target => target.isOriginal && (!targetId || target.id === targetId))
             .map(target => this.targetState(target, includeCode));
+    }
+
+    // A broken costume/sound can retain non-binary asset data (a plain object)
+    // after a failed decode. Such data cannot be serialized or shipped to peers,
+    // so swap in the runtime default asset and drop the broken record. Valid
+    // assets, and broken assets that still hold binary data, are left untouched.
+    repairTargetAssets (target) {
+        if (!target || !target.sprite) return;
+        const runtime = this.vm.runtime;
+        for (const list of ['costumes', 'sounds']) {
+            for (const item of target.sprite[list] || []) {
+                const brokenAsset = item.broken && item.broken.asset;
+                const liveBad = !isBinaryData(item.asset && item.asset.data);
+                const brokenBad = Boolean(brokenAsset) && !isBinaryData(brokenAsset.data);
+                if (!liveBad && !brokenBad) continue;
+                const fallback = !liveBad && item.asset ?
+                    item.asset : defaultAssetFor(runtime, item.asset || brokenAsset || item);
+                if (!fallback || !isBinaryData(fallback.data)) continue;
+                item.asset = fallback;
+                item.assetId = fallback.assetId;
+                item.dataFormat = fallback.dataFormat;
+                item.md5 = `${fallback.assetId}.${fallback.dataFormat}`;
+                delete item.broken;
+            }
+        }
     }
 
     context (target) {
@@ -340,6 +383,9 @@ class EditingCommands {
 
     commit (before, includeCode, onlyTarget, knownAssets) {
         const vm = this.vm;
+        // Heal any target left with non-binary asset data before snapshotting, so
+        // the create patch and its state reference a real, binary default asset.
+        for (const target of vm.runtime.targets) this.repairTargetAssets(target);
         const after = this.snapshot(includeCode, onlyTarget);
         const patches = [];
         for (const state of after) {
@@ -406,8 +452,16 @@ class EditingCommands {
                 const zip = new vm.exports.JSZip();
                 zip.file('sprite.json', JSON.stringify(patch.create));
                 for (const item of [...patch.state.costumes, ...patch.state.sounds]) {
-                    const asset = getAsset(item.md5);
-                    if (!asset) throw new Error(`Missing asset ${item.md5}`);
+                    let asset = getAsset(item.md5);
+                    if (!asset || !isBinaryData(asset.data)) {
+                        // Never write non-binary data into the zip; that is what
+                        // corrupts the saved project. Substitute the runtime
+                        // default asset's bytes under the referenced md5 instead.
+                        asset = defaultAssetFor(vm.runtime, item) || asset;
+                    }
+                    if (!asset || !isBinaryData(asset.data)) {
+                        throw new Error(`Missing asset ${item.md5}`);
+                    }
                     zip.file(item.md5, asset.data);
                 }
                 const buffer = await zip.generateAsync({type: 'arraybuffer'});
@@ -417,6 +471,7 @@ class EditingCommands {
                 await this.originals.addSprite.call(context, buffer);
                 target = context.editingTarget;
                 target.id = patch.id;
+                this.repairTargetAssets(target);
                 vm.runtime.invalidateTargetCaches();
             }
             if (!target) throw new Error(`Missing target ${patch.id}`);
