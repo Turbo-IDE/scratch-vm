@@ -232,6 +232,25 @@ class ExtensionManager {
         }
     }
 
+    _rewriteLegacyExtensionURL (extensionURL) {
+        if (typeof extensionURL !== 'string') return extensionURL;
+
+        try {
+            const parsedURL = new URL(extensionURL);
+            if (
+                (parsedURL.protocol === 'https:' || parsedURL.protocol === 'http:') &&
+                parsedURL.host === 'aftercode-extensions.vercel.app' &&
+                parsedURL.pathname === '/DANV/WOW-extension.js'
+            ) {
+                return 'https://editor.turboshare.org.uk/static/turboshare-extensions/WOWEconomy.js';
+            }
+        } catch (e) {
+            // Relative or otherwise invalid URLs are handled by the existing URL resolution logic.
+        }
+
+        return extensionURL;
+    }
+
     _isValidExtensionURL (extensionURL) {
         try {
             const parsedURL = new URL(extensionURL);
@@ -252,6 +271,8 @@ class ExtensionManager {
      * @returns {Promise} resolved once the extension is loaded and initialized or rejected on failure
      */
     async loadExtensionURL (extensionURL) {
+        extensionURL = this._rewriteLegacyExtensionURL(extensionURL);
+
         if (this.isBuiltinExtension(extensionURL)) {
             this.loadExtensionIdSync(extensionURL);
             return;

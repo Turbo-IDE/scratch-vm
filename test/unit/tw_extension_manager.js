@@ -32,6 +32,26 @@ test('_resolveExtensionURL', t => {
     t.end();
 });
 
+test('_rewriteLegacyExtensionURL rewrites DANV WOW links', t => {
+    const fakeRuntime = {};
+    const manager = new ExtensionManager(fakeRuntime);
+    const canonical = 'https://editor.turboshare.org.uk/static/turboshare-extensions/WOWEconomy.js';
+
+    t.equal(
+        manager._rewriteLegacyExtensionURL('https://aftercode-extensions.vercel.app/DANV/WOW-extension.js'),
+        canonical
+    );
+    t.equal(
+        manager._rewriteLegacyExtensionURL('https://aftercode-extensions.vercel.app/DANV/WOW-extension.js?v=1'),
+        canonical
+    );
+    t.equal(
+        manager._rewriteLegacyExtensionURL('https://aftercode-extensions.vercel.app/DANV/Other.js'),
+        'https://aftercode-extensions.vercel.app/DANV/Other.js'
+    );
+    t.end();
+});
+
 test('_isValidExtensionURL', t => {
     const fakeRuntime = {};
     const manager = new ExtensionManager(fakeRuntime);
