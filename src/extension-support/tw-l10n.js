@@ -1,10 +1,21 @@
 const formatMessage = require('format-message');
 
+// setupUnsandboxedExtensionAPI calls createTranslate(vm) for every extension load.
+// Each call used to add another LOCALE_CHANGED listener to the vm that never got
+// removed, so loading a handful of (especially failing/retrying) extensions tripped
+// Node's MaxListenersExceededWarning and leaked closures. Cache one translate
+// instance per vm so the listener is registered exactly once.
+const translateCache = new WeakMap();
+
 /**
  * @param {VM|null} vm
  * @returns {object}
  */
 const createTranslate = vm => {
+    if (vm && (typeof vm === 'object' || typeof vm === 'function')) {
+        const cached = translateCache.get(vm);
+        if (cached) return cached;
+    }
     const namespace = formatMessage.namespace();
 
     const translate = (message, args) => {
@@ -53,6 +64,9 @@ const createTranslate = vm => {
         vm.on('LOCALE_CHANGED', () => {
             translate.setup(null);
         });
+        if (typeof vm === 'object' || typeof vm === 'function') {
+            translateCache.set(vm, translate);
+        }
     }
 
     return translate;

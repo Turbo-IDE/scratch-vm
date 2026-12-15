@@ -16,6 +16,26 @@ Object.defineProperty(global, 'navigator', {
 // Translate tries to access AbortController from window, but does not require it to exist.
 global.window = {};
 
+test('createTranslate registers one LOCALE_CHANGED listener per vm', t => {
+    const {EventEmitter} = require('events');
+    const createTranslate = require('../../src/extension-support/tw-l10n');
+    class FakeVm extends EventEmitter {
+        getLocale () {
+            return 'en';
+        }
+    }
+    const vm = new FakeVm();
+    const first = createTranslate(vm);
+    const second = createTranslate(vm);
+    t.equal(second, first, 'same vm returns the cached translate instance');
+    t.equal(vm.listenerCount('LOCALE_CHANGED'), 1, 'only one listener registered');
+    const otherVm = new FakeVm();
+    const third = createTranslate(otherVm);
+    t.not(third, first, 'different vm gets its own instance');
+    t.equal(otherVm.listenerCount('LOCALE_CHANGED'), 1);
+    t.end();
+});
+
 test('translate returns original string on network error', t => {
     t.plan(1);
 
