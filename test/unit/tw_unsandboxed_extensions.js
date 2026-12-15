@@ -251,6 +251,92 @@ test('tryRegisterTempExtension without tempExt returns false', t => {
     t.end();
 });
 
+test('tempExt assigned asynchronously after execution still registers', async t => {
+    const vm = new VirtualMachine();
+    class AsyncTempExtExtension {
+        constructor (runtime) {
+            this.runtime = runtime;
+        }
+
+        getInfo () {
+            return {id: 'testTempExtAsync'};
+        }
+
+        test () {
+            return 4;
+        }
+    }
+    setScript('https://turbowarp.org/tempext-async.js', () => {
+        setTimeout(() => {
+            global.tempExt = {Extension: AsyncTempExtExtension};
+        }, 30);
+    });
+    const extensions = await UnsandboxedExtensionRunner.load('https://turbowarp.org/tempext-async.js', vm);
+    t.equal(extensions.length, 1);
+    t.ok(extensions[0] instanceof AsyncTempExtExtension);
+    t.equal(extensions[0].test(), 4);
+    t.end();
+});
+
+test('concurrent loads of the same URL execute the script once', async t => {
+    const vm = new VirtualMachine();
+    let executions = 0;
+    setScript('https://turbowarp.org/dedupe.js', () => {
+        executions++;
+        Scratch.extensions.register({
+            test () {
+                return 5;
+            }
+        });
+    });
+    const url = 'https://turbowarp.org/dedupe.js';
+    const [first, second] = await Promise.all([
+        UnsandboxedExtensionRunner.load(url, vm),
+        UnsandboxedExtensionRunner.load(url, vm)
+    ]);
+    t.equal(executions, 1, 'script executed once');
+    t.equal(first, second, 'both callers share the in-flight load');
+    t.equal(first[0].test(), 5);
+    t.end();
+});
+
+test('prefetch dedupes links and keeps them until the load settles', async t => {
+    const links = [];
+    const originalAppend = global.document.head.appendChild;
+    global.document.head.appendChild = link => {
+        links.push(link);
+    };
+    try {
+        const vm = new VirtualMachine();
+        setScript('https://turbowarp.org/preload.js', () => {
+            Scratch.extensions.register({
+                test () {
+                    return 6;
+                }
+            });
+        });
+        const url = 'https://turbowarp.org/preload.js';
+        const promise = UnsandboxedExtensionRunner.load(url, vm);
+        const promise2 = UnsandboxedExtensionRunner.load(url, vm);
+        t.equal(promise2, promise, 'duplicate load returns the in-flight promise');
+        const preloadLinks = links.filter(link => link.rel === 'preload');
+        t.equal(preloadLinks.length, 1, 'only one preload link inserted');
+        let removed = false;
+        preloadLinks[0].remove = () => {
+            removed = true;
+        };
+        if (typeof preloadLinks[0].onload === 'function') {
+            preloadLinks[0].onload();
+        }
+        t.equal(removed, false, 'link is not removed when the download finishes');
+        await promise;
+        t.equal(removed, true, 'link is removed once the load settles');
+    } finally {
+        global.document.head.appendChild = originalAppend;
+    }
+    t.end();
+});
+
 test('canFetch', async t => {
     // see tw_security_manager.js
     const vm = new VirtualMachine();

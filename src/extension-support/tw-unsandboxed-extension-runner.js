@@ -231,18 +231,68 @@ const teardownUnsandboxedExtensionAPI = () => {
  * @param {Virtualmachine} vm
  * @returns {Promise<object[]>} Resolves with a list of extension objects if the extension was loaded successfully.
  */
-const loadUnsandboxedExtension = (extensionURL, vm) => new Promise((resolve, reject) => {
+// Preload links currently in the document, keyed by resolved URL. The link is removed
+// by loadUnsandboxedExtension's settle path once the script has executed (or the load
+// failed), NOT when the download finishes: removing it at download time could make the
+// browser drop the preloaded response before the serialized script step consumes it,
+// and earns a "preloaded but not used" console warning.
+const pendingPreloads = new Map();
+
+const loadUnsandboxedExtension = (extensionURL, vm, preloadLink) => new Promise((resolve, reject) => {
     let isResolved = false;
     let registrationTimeout = null;
     let overallTimeout = null;
+    let tempExtPollInterval = null;
+    // First uncaught error thrown while this script evaluated, if any. A bundle that
+    // throws during initial execution never reaches its own registration (the tempExt
+    // handoff is assigned at the end of the bundle), which otherwise surfaces only as
+    // an unexplained registration timeout.
+    let capturedScriptError = null;
+
+    const onScriptError = event => {
+        if (capturedScriptError || !event) return;
+        const parsedForError = parseURL(extensionURL);
+        const scriptPath = parsedForError ? parsedForError.pathname : null;
+        const filename = event.filename || '';
+        if (scriptPath && filename && !filename.endsWith(scriptPath)) return;
+        capturedScriptError = {
+            message: event.message || String(event.error || 'unknown script error'),
+            filename: filename || null,
+            lineno: event.lineno || null,
+            colno: event.colno || null,
+            stack: (event.error && event.error.stack) || null
+        };
+    };
+
+    const removePreloadLink = () => {
+        if (!preloadLink) return;
+        if (preloadLink._turbowarpPreloadKey) {
+            pendingPreloads.delete(preloadLink._turbowarpPreloadKey);
+        }
+        if (typeof preloadLink.remove === 'function') {
+            preloadLink.remove();
+        }
+    };
 
     const settle = (fn, arg) => {
         if (isResolved) return;
         isResolved = true;
         clearTimeout(registrationTimeout);
         clearTimeout(overallTimeout);
+        clearInterval(tempExtPollInterval);
+        if (typeof global.removeEventListener === 'function') {
+            global.removeEventListener('error', onScriptError);
+        }
+        removePreloadLink();
         fn(arg);
     };
+
+    const loadDiagnostics = () => ({
+        scriptError: capturedScriptError,
+        tempExtPresent: typeof global.tempExt === 'object' && global.tempExt !== null,
+        scratchReady: Boolean(global.Scratch && global.Scratch.extensions &&
+            typeof global.Scratch.extensions.register === 'function')
+    });
 
     setupUnsandboxedExtensionAPI(vm)
         .then(extensionObjects => settle(resolve, extensionObjects))
@@ -279,25 +329,39 @@ const loadUnsandboxedExtension = (extensionURL, vm) => new Promise((resolve, rej
     // executes (e.g. during a slow download) would release the load queue while this script is
     // still pending, letting the next extension's global.Scratch capture this one's late
     // register() call. See tw-unsandboxed-extension-runner registration serialization.
-    script.onload = () => {
-        if (isResolved) return;
-        // Gandi-style bundles never call Scratch.extensions.register; they leave
-        // `global.tempExt` behind once executed. Convert that into a registration
-        // before arming the timeout.
+    // Gandi-style bundles never call Scratch.extensions.register; they leave
+    // `global.tempExt` behind once executed. Convert that into a registration.
+    // Returns true when registered; throws when construction/registration failed.
+    const attemptTempExtRegistration = () => {
         try {
-            if (tryRegisterTempExtension(vm)) return;
+            return tryRegisterTempExtension(vm);
         } catch (error) {
             error.url = extensionURL;
             error.type = 'registration-error';
             console.error(`Error registering tempExt extension from ${extensionURL}:`, error);
             settle(reject, error);
-            return;
+            return true; // settled; caller should stop
         }
+    };
+
+    script.onload = () => {
+        if (isResolved) return;
+        if (attemptTempExtRegistration()) return;
+        // tempExt may also be assigned asynchronously shortly after execution (deferred
+        // bundle init), so keep watching during the grace period instead of checking
+        // only at this instant. A bundle that registers via Scratch.extensions.register
+        // directly settles through setupUnsandboxedExtensionAPI and clears the poll.
+        tempExtPollInterval = setInterval(() => {
+            if (isResolved) return;
+            attemptTempExtRegistration();
+        }, 50);
         registrationTimeout = setTimeout(() => {
             const error = new Error(`Extension did not register within timeout period`);
             error.url = extensionURL;
             error.type = 'registration-timeout';
-            console.error(`Extension registration timeout for ${extensionURL}:`, error);
+            Object.assign(error, loadDiagnostics());
+            console.error(`Extension registration timeout for ${extensionURL}:`, error,
+                'diagnostics:', loadDiagnostics());
             settle(reject, error);
         }, 10000); // 10 second registration deadline, measured from script execution
     };
@@ -307,9 +371,15 @@ const loadUnsandboxedExtension = (extensionURL, vm) => new Promise((resolve, rej
         const error = new Error(`Overall timeout loading extension script from ${extensionURL}`);
         error.url = extensionURL;
         error.type = 'overall-timeout';
-        console.error(`Overall timeout loading unsandboxed script ${extensionURL}`);
+        error.scriptError = capturedScriptError;
+        console.error(`Overall timeout loading unsandboxed script ${extensionURL}:`, error,
+            'diagnostics:', loadDiagnostics());
         settle(reject, error);
     }, 30000); // 30 second overall timeout
+
+    if (typeof global.addEventListener === 'function') {
+        global.addEventListener('error', onScriptError);
+    }
 
     script.src = extensionURL;
     document.body.appendChild(script);
@@ -325,33 +395,67 @@ const loadUnsandboxedExtension = (extensionURL, vm) => new Promise((resolve, rej
 
 const prefetchExtensionScript = extensionURL => {
     if (typeof document === 'undefined') {
-        return;
+        return null;
     }
     const parsed = parseURL(extensionURL);
     if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) {
-        return;
+        return null;
     }
+    const existing = pendingPreloads.get(parsed.href);
+    if (existing) return existing;
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'script';
     if (parsed.origin === 'https://extensions.mistium.com') link.crossOrigin = 'anonymous';
     link.href = extensionURL;
-    link.onload = () => link.remove();
-    link.onerror = () => link.remove();
+    link._turbowarpPreloadKey = parsed.href;
+    pendingPreloads.set(parsed.href, link);
     document.head.appendChild(link);
+    return link;
 };
 
 // Because loading unsandboxed extensions requires messing with global state (global.Scratch),
 // only let one extension register at a time. The script download is started up front (in
 // parallel across extensions) so only the registration step is serialized.
 const limiter = new AsyncLimiter(loadUnsandboxedExtension, 1);
+
+// In-flight loads, keyed by resolved URL + owning vm. Project loads, library adds and
+// the extension manager's URL-rewrite fallback can all request the same resource;
+// without dedupe the limiter would queue (and re-execute) it more than once, and the
+// duplicate preloads/registrations waste bandwidth and the registration timeouts.
+const inFlightLoads = new Map();
+const vmLoadIds = new WeakMap();
+let nextVmLoadId = 1;
+const vmLoadId = vm => {
+    if (!vm || (typeof vm !== 'object' && typeof vm !== 'function')) return 0;
+    let id = vmLoadIds.get(vm);
+    if (!id) {
+        id = nextVmLoadId++;
+        vmLoadIds.set(vm, id);
+    }
+    return id;
+};
+
 const load = (extensionURL, vm) => {
-    prefetchExtensionScript(extensionURL);
-    return limiter.do(extensionURL, vm);
+    const parsed = parseURL(extensionURL);
+    const key = `${vmLoadId(vm)}:${parsed ? parsed.href : extensionURL}`;
+    const existing = inFlightLoads.get(key);
+    if (existing) return existing;
+    const preloadLink = prefetchExtensionScript(extensionURL);
+    const promise = limiter.do(extensionURL, vm, preloadLink);
+    inFlightLoads.set(key, promise);
+    const cleanup = () => {
+        if (inFlightLoads.get(key) === promise) {
+            inFlightLoads.delete(key);
+        }
+    };
+    promise.then(cleanup, cleanup);
+    return promise;
 };
 
 module.exports = {
     setupUnsandboxedExtensionAPI,
     tryRegisterTempExtension,
+    prefetchExtensionScript,
     load
 };

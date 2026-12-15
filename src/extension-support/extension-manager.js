@@ -317,7 +317,10 @@ class ExtensionManager {
             try {
                 extensionObjects = await load(rewritten, this.vm);
             } catch (rewrittenError) {
-                if (rewritten === extensionURL) {
+                if (rewritten === extensionURL || this._resolveExtensionURL(extensionURL) === rewritten) {
+                    // Same resource (e.g. rewritten is just the absolute form of a relative
+                    // extensionURL): retrying the original URL would re-download and re-execute
+                    // the identical script for the same failure, doubling the timeout cost.
                     this._failedLoadingExtensionScript(rewrittenError);
                 }
                 // The rewritten URL is a pinned server copy that may not exist (for example,
@@ -367,7 +370,7 @@ class ExtensionManager {
             await loadSandboxedOnce(rewritten);
             this._finishedLoadingExtensionScript();
         } catch (rewrittenError) {
-            if (rewritten === extensionURL) {
+            if (rewritten === extensionURL || this._resolveExtensionURL(extensionURL) === rewritten) {
                 return this._failedLoadingExtensionScript(rewrittenError);
             }
             log.warn(`Falling back to original extension URL after rewrite failed: ${extensionURL}`,
