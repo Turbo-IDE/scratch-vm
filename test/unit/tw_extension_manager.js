@@ -52,6 +52,35 @@ test('_rewriteLegacyExtensionURL rewrites DANV WOW links', t => {
     t.end();
 });
 
+test('_rewriteLegacyExtensionURL rewrites G3 engine bundle links to local copies', t => {
+    const fakeRuntime = {};
+    const manager = new ExtensionManager(fakeRuntime);
+
+    for (const name of ['lighting', 'particles', 'physics', 'kamera']) {
+        t.equal(
+            manager._rewriteLegacyExtensionURL(`https://gandi.kuke.ink/engine/gandi-${name}.js`),
+            `/static/turboshare-extensions/gandi-${name}.js`,
+            `${name} from the G3 origin`
+        );
+        t.equal(
+            manager._rewriteLegacyExtensionURL(`https://example.com/some/path/engine/gandi-${name}.js?v=2`),
+            `/static/turboshare-extensions/gandi-${name}.js`,
+            `${name} nested path with query`
+        );
+    }
+    t.equal(
+        manager._rewriteLegacyExtensionURL('https://gandi.kuke.ink/engine/other.js'),
+        'https://gandi.kuke.ink/engine/other.js',
+        'unknown engine files pass through'
+    );
+    t.equal(
+        manager._rewriteLegacyExtensionURL('https://example.com/gandi-physics.js'),
+        'https://example.com/gandi-physics.js',
+        'same filename outside /engine/ passes through'
+    );
+    t.end();
+});
+
 test('_isValidExtensionURL', t => {
     const fakeRuntime = {};
     const manager = new ExtensionManager(fakeRuntime);

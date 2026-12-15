@@ -18,7 +18,14 @@ const defaults = {
     videoSprites: 'https://extensions.turbowarp.org/lab/video-sprites.js',
 
     // DANV WOW Economy - https://turboshare.org.uk/users/StudioDANV
-    danvWowEconomy: '/static/turboshare-extensions/WOWEconomy.js'
+    danvWowEconomy: '/static/turboshare-extensions/WOWEconomy.js',
+
+    // Turbo-IDE G3 engine extensions - served by this editor itself; used when a
+    // project references them by bare ID without a URL (e.g. only via stored configs).
+    gandiPhysics: '/static/turboshare-extensions/gandi-physics.js',
+    gandiParticles: '/static/turboshare-extensions/gandi-particles.js',
+    gandiLighting: '/static/turboshare-extensions/gandi-lighting.js',
+    GandiKamera: '/static/turboshare-extensions/gandi-kamera.js'
 };
 
 module.exports = defaults;

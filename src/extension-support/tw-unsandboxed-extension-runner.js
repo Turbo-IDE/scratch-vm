@@ -182,6 +182,31 @@ const setupUnsandboxedExtensionAPI = vm => new Promise(resolve => {
 });
 
 /**
+ * Register an extension that delivered itself via `global.tempExt` instead of
+ * calling `Scratch.extensions.register` (the format used by the Gandi 3 engine
+ * extension bundles: `globalThis.tempExt = {Extension, info, l10n}`, where
+ * `Extension` is a class constructed with the vm runtime).
+ * Consumes and clears `global.tempExt`. Returns false when no usable
+ * `tempExt` is present, so the caller can fall back to the registration timeout.
+ * @param {VirtualMachine} vm - the virtual machine the extension belongs to
+ * @returns {boolean} whether an extension instance was registered
+ */
+const tryRegisterTempExtension = vm => {
+    const tempExt = global.tempExt;
+    if (!tempExt || typeof tempExt.Extension !== 'function') {
+        return false;
+    }
+    if (!global.Scratch || !global.Scratch.extensions ||
+        typeof global.Scratch.extensions.register !== 'function') {
+        return false;
+    }
+    delete global.tempExt;
+    const instance = new tempExt.Extension(vm && vm.runtime);
+    global.Scratch.extensions.register(instance);
+    return true;
+};
+
+/**
  * Disable the existing global.Scratch unsandboxed extension APIs.
  * This helps debug poorly designed extensions.
  */
@@ -195,6 +220,9 @@ const teardownUnsandboxedExtensionAPI = () => {
 
     // Remove ScratchX alias between loads to keep global state clean.
     delete global.ScratchExtensions;
+
+    // Remove any tempExt handoff left behind by this load.
+    delete global.tempExt;
 };
 
 /**
@@ -224,6 +252,9 @@ const loadUnsandboxedExtension = (extensionURL, vm) => new Promise((resolve, rej
             settle(reject, error);
         });
 
+    // Clear any stale tempExt handoff so only this script's own registration counts.
+    delete global.tempExt;
+
     const script = document.createElement('script');
     // This extension host serves Access-Control-Allow-Origin: *. Request CORS
     // so exceptions retain their message and stack instead of "Script error.".
@@ -250,6 +281,18 @@ const loadUnsandboxedExtension = (extensionURL, vm) => new Promise((resolve, rej
     // register() call. See tw-unsandboxed-extension-runner registration serialization.
     script.onload = () => {
         if (isResolved) return;
+        // Gandi-style bundles never call Scratch.extensions.register; they leave
+        // `global.tempExt` behind once executed. Convert that into a registration
+        // before arming the timeout.
+        try {
+            if (tryRegisterTempExtension(vm)) return;
+        } catch (error) {
+            error.url = extensionURL;
+            error.type = 'registration-error';
+            console.error(`Error registering tempExt extension from ${extensionURL}:`, error);
+            settle(reject, error);
+            return;
+        }
         registrationTimeout = setTimeout(() => {
             const error = new Error(`Extension did not register within timeout period`);
             error.url = extensionURL;
@@ -309,5 +352,6 @@ const load = (extensionURL, vm) => {
 
 module.exports = {
     setupUnsandboxedExtensionAPI,
+    tryRegisterTempExtension,
     load
 };

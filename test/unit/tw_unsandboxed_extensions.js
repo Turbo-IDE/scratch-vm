@@ -208,6 +208,49 @@ test('ScratchX', async t => {
     t.end();
 });
 
+// NOTE: these tempExt tests must stay above the 'download' test, which replaces
+// global.document with a mock that cannot load scripts.
+test('tempExt (Gandi-style) registration', async t => {
+    const vm = new VirtualMachine();
+    class TempExtExtension {
+        constructor (runtime) {
+            this.runtime = runtime;
+        }
+
+        getInfo () {
+            return {id: 'testTempExt'};
+        }
+
+        test () {
+            return 3;
+        }
+    }
+    class StaleExtension {}
+    // A stale handoff from a previous load must not be picked up.
+    global.tempExt = {Extension: StaleExtension};
+    setScript('https://turbowarp.org/tempext.js', () => {
+        global.tempExt = {
+            Extension: TempExtExtension,
+            info: {extensionId: 'testTempExt'}
+        };
+    });
+    const extensions = await UnsandboxedExtensionRunner.load('https://turbowarp.org/tempext.js', vm);
+    t.equal(extensions.length, 1);
+    t.ok(extensions[0] instanceof TempExtExtension);
+    t.equal(extensions[0].runtime, vm.runtime);
+    t.equal(extensions[0].test(), 3);
+    t.notOk(global.tempExt, 'tempExt handoff is consumed');
+    t.end();
+});
+
+test('tryRegisterTempExtension without tempExt returns false', t => {
+    const vm = new VirtualMachine();
+    UnsandboxedExtensionRunner.setupUnsandboxedExtensionAPI(vm);
+    delete global.tempExt;
+    t.equal(UnsandboxedExtensionRunner.tryRegisterTempExtension(vm), false);
+    t.end();
+});
+
 test('canFetch', async t => {
     // see tw_security_manager.js
     const vm = new VirtualMachine();

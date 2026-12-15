@@ -584,6 +584,15 @@ class Runtime extends EventEmitter {
         this.extensionStorage = {};
 
         /**
+         * Turbo-IDE G3 engine extension state: project-level configs keyed by
+         * extension (see the sb3 `gandi` passthrough). Always present (possibly
+         * empty) because the G3 FX extensions flush their state here; the sb3
+         * serializer omits it while empty.
+         * @type {{configs: Object.<string, object>}}
+         */
+        this.gandi = {configs: {}};
+
+        /**
          * Total number of scratch-storage load() requests since the runtime was created or cleared.
          */
         this.totalAssetRequests = 0;
@@ -2487,6 +2496,8 @@ class Runtime extends EventEmitter {
 
         this.targets.slice().forEach(this.disposeTarget, this);
         this.extensionStorage = {};
+        // G3 engine project configs (see sb3 gandi passthrough).
+        this.gandi = {configs: {}};
         // tw: explicitly emit a MONITORS_UPDATE instead of relying on implicit behavior of _step()
         if (!this._monitorState.empty()) {
             this._monitorState = new MonitorState();

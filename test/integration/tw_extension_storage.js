@@ -172,7 +172,67 @@ test('deserialize project with no data', t => {
 test('dispose resets storage', t => {
     const runtime = new Runtime();
     runtime.extensionStorage.something = 3;
+    runtime.gandi = {configs: {gandiPhysics: {worlds: []}}};
     runtime.dispose();
     t.same(runtime.extensionStorage, {});
+    t.same(runtime.gandi, {configs: {}}, 'gandi configs cleared on dispose');
+    t.end();
+});
+
+test('serialize gandi (G3 engine) configs', t => {
+    const vm = new VirtualMachine();
+    const rt = vm.runtime;
+    const target = new RenderedTarget(new Sprite(null, rt), rt);
+    rt.addTarget(target);
+
+    t.same(sb3.serialize(rt).gandi, undefined, 'nothing when no gandi configs');
+
+    rt.gandi = {
+        configs: {
+            'gandiParticles/effect1': {name: 'test effect'},
+            gandiPhysics: {worlds: []}
+        }
+    };
+    const json = sb3.serialize(rt);
+    t.same(json.gandi, {
+        configs: {
+            'gandiParticles/effect1': {name: 'test effect'},
+            gandiPhysics: {worlds: []}
+        }
+    }, 'configs pass through at top level');
+    t.ok(json.extensions.includes('gandiParticles'), 'particles pulled in by configs alone');
+    t.ok(json.extensions.includes('gandiPhysics'), 'physics pulled in by configs alone');
+
+    delete rt.gandi;
+    t.same(sb3.serialize(rt).gandi, undefined, 'nothing after configs removed');
+
+    t.end();
+});
+
+test('deserialize gandi (G3 engine) configs', async t => {
+    const vm = new VirtualMachine();
+
+    // trick it into thinking the fixture extensions are real and loaded...
+    vm.extensionManager._loadedExtensions.set('test1', 'invalid');
+    vm.extensionManager._loadedExtensions.set('test2', 'invalid');
+    vm.extensionManager._loadedExtensions.set('test3', 'invalid');
+
+    const JSZip = require('@turbowarp/jszip');
+    const fixture = fs.readFileSync(path.resolve(__dirname, '../fixtures/tw-extension-storage.sb3'));
+    const zip = await JSZip.loadAsync(fixture);
+    const json = JSON.parse(await zip.file('project.json').async('string'));
+    json.gandi = {configs: {'gandiParticles/effect1': {name: 'test effect'}}};
+    zip.file('project.json', JSON.stringify(json));
+    const buffer = await zip.generateAsync({type: 'nodebuffer'});
+
+    await vm.loadProject(buffer);
+    t.same(vm.runtime.gandi, {
+        configs: {'gandiParticles/effect1': {name: 'test effect'}}
+    }, 'configs restored onto runtime');
+
+    const saved = sb3.serialize(vm.runtime);
+    t.same(saved.gandi, json.gandi, 'configs survive a save round trip');
+    t.ok(saved.extensions.includes('gandiParticles'), 'particles still referenced after round trip');
+
     t.end();
 });

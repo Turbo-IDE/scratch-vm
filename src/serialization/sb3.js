@@ -953,6 +953,19 @@ const serializeTarget = function (target, extensions, usedConstants) {
  * @param {Set<string>} extensions extension IDs
  * @returns {Record<string, unknown>|null}
  */
+// Turbo-IDE G3 engine extensions keep project-level state (particle effect
+// definitions, physics world configs) in `runtime.gandi.configs`, serialized as a
+// top-level `gandi: {configs}` object in G3 project files. Turbo-IDE does not
+// implement the rest of that object; these helpers pass `configs` through
+// untouched so projects interchange with G3 Advanced without losing that state.
+// Config keys are the extension ID, or `<ID>/<entry id>` for per-effect entries.
+const GANDI_CONFIG_EXTENSION_IDS = ['gandiParticles', 'gandiPhysics'];
+const gandiConfigExtensionId = key => {
+    if (typeof key !== 'string') return null;
+    if (key === 'witcatParticles' || key.startsWith('witcatParticles/')) return 'gandiParticles';
+    return GANDI_CONFIG_EXTENSION_IDS.find(id => key === id || key.startsWith(`${id}/`)) || null;
+};
+
 const serializeExtensionStorage = (extensionStorage, extensions) => {
     const result = {};
     let isEmpty = true;
@@ -1095,6 +1108,19 @@ const serialize = function (runtime, targetId, {allowOptimization = true} = {}) 
     obj.targets = serializedTargets;
 
     obj.monitors = serializeMonitors(runtime.getMonitorState(), runtime, extensions);
+
+    // Pass through G3 engine project configs (see gandiConfigExtensionId above), and
+    // make sure a configs-only reference still pulls its extension into the project.
+    const gandiConfigs = runtime.gandi?.configs;
+    if (gandiConfigs && typeof gandiConfigs === 'object' && Object.keys(gandiConfigs).length > 0) {
+        for (const key of Object.keys(gandiConfigs)) {
+            const dependency = gandiConfigExtensionId(key);
+            if (dependency) {
+                extensions.add(dependency);
+            }
+        }
+        obj.gandi = {configs: gandiConfigs};
+    }
 
     obj.extensions = getOrderedExtensionIDs(extensions, runtime);
     const extensionURLs = getExtensionURLsToSave(extensions, runtime);
@@ -2048,6 +2074,19 @@ const deserialize = async function (json, runtime, zip, isSingleSprite) {
             monitorObjects.map(monitorDesc => deserializeMonitor(monitorDesc, runtime, targets, extensions));
             if (Object.prototype.hasOwnProperty.call(json, 'extensionStorage')) {
                 runtime.extensionStorage = json.extensionStorage;
+            }
+            // Restore G3 engine project configs before extensions load (see
+            // gandiConfigExtensionId above), and pull in extensions that are only
+            // referenced by those configs.
+            if (json.gandi && typeof json.gandi === 'object' &&
+                json.gandi.configs && typeof json.gandi.configs === 'object') {
+                runtime.gandi = {configs: json.gandi.configs};
+                for (const key of Object.keys(json.gandi.configs)) {
+                    const dependency = gandiConfigExtensionId(key);
+                    if (dependency) {
+                        extensions.extensionIDs.add(dependency);
+                    }
+                }
             }
             return targets;
         })

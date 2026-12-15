@@ -235,6 +235,20 @@ class ExtensionManager {
     _rewriteLegacyExtensionURL (extensionURL) {
         if (typeof extensionURL !== 'string') return extensionURL;
 
+        // Turbo-IDE G3 Advanced Studio engine extensions are served by this editor
+        // itself (see TurboWS/Extensions/gandi-*.js). Projects made in G3 reference
+        // them under that editor's own /engine/ path on its origin; redirect those
+        // to the local same-origin copies so they load trusted instead of prompting
+        // as unknown remote code. Matches by path suffix on any origin, like the
+        // DANV rewrite below.
+        const g3CleanURL = extensionURL.split(/[?#]/)[0];
+        const g3Files = ['gandi-lighting.js', 'gandi-particles.js', 'gandi-physics.js', 'gandi-kamera.js'];
+        const g3File = g3Files.find(name =>
+            g3CleanURL.endsWith(`/engine/${name}`) || g3CleanURL === `engine/${name}`);
+        if (g3File) {
+            return `/static/turboshare-extensions/${g3File}`;
+        }
+
         try {
             const parsedURL = new URL(extensionURL);
             if (
