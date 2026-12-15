@@ -21,6 +21,7 @@ const TargetType = require('../extension-support/target-type');
 const Thread = require('./thread');
 const log = require('../util/log');
 const maybeFormatMessage = require('../util/maybe-format-message');
+const formatMessage = require('format-message');
 const StageLayering = require('./stage-layering');
 const Variable = require('./variable');
 const xmlEscape = require('../util/xml-escape');
@@ -2195,6 +2196,24 @@ class Runtime extends EventEmitter {
 
         fetchWithTimeout.setFetch(storage.scratchFetch.scratchFetch);
         this.resetRunId();
+    }
+
+    /**
+     * Get the original format-message singleton shared with VirtualMachine.
+     * Extensions such as Gandi/FX read the locale through
+     * `runtime.getOriginalFormatMessage().setup().locale`.
+     * @returns {object} the format-message singleton
+     */
+    getOriginalFormatMessage () {
+        return formatMessage;
+    }
+
+    /**
+     * Get the current locale for the VM.
+     * @returns {string} the current locale in the VM
+     */
+    getLocale () {
+        return formatMessage.setup().locale;
     }
 
     // -----------------------------------------------------------------------------

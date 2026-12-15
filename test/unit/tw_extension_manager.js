@@ -212,6 +212,31 @@ test('dynamic extension menus tolerate missing methods and empty results', t => 
     t.end();
 });
 
+test('_prepareExtensionInfo converts Gandi fold separators to LABEL + separator', t => {
+    const fakeRuntime = {};
+    const manager = new ExtensionManager(fakeRuntime);
+    const prepared = manager._prepareExtensionInfo('service.test', {
+        id: 'foldTest',
+        blocks: [
+            '---身体|fold',
+            '---运动|fold',
+            '---查询|fold-closed',
+            '---'
+        ]
+    });
+
+    t.same(prepared.blocks.map(block => block === '---' ? '---' : `${block.blockType}:${block.text}`), [
+        'label:身体',
+        '---',
+        'label:运动',
+        '---',
+        'label:查询',
+        '---',
+        '---'
+    ]);
+    t.end();
+});
+
 test('a failed extension load does not reject other loads waiting for extensions', async t => {
     const manager = new ExtensionManager({});
     manager.loadingAsyncExtensions = 2;

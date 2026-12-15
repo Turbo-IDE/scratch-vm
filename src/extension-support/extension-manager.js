@@ -594,16 +594,24 @@ class ExtensionManager {
         extensionInfo.targetTypes = extensionInfo.targetTypes || [];
         extensionInfo.blocks = extensionInfo.blocks.reduce((results, blockInfo) => {
             try {
-                let result;
-                switch (blockInfo) {
-                case '---': // separator
-                    result = '---';
-                    break;
-                default: // an ExtensionBlockMetadata object
-                    result = this._prepareBlockInfo(serviceName, blockInfo);
-                    break;
+                // Gandi fold separators, e.g. '---Physics|fold' or '---Physics|fold-closed',
+                // become a LABEL (keeping the group name) followed by a plain separator.
+                const foldMatch = typeof blockInfo === 'string' && blockInfo !== '---' ?
+                    blockInfo.match(/^---\s*(.*?)\s*\|fold(-closed)?$/) : null;
+                if (foldMatch) {
+                    const label = foldMatch[1];
+                    if (label) {
+                        results.push(this._prepareBlockInfo(serviceName, {
+                            blockType: BlockType.LABEL,
+                            text: label
+                        }));
+                    }
+                    results.push('---');
+                } else if (blockInfo === '---') { // separator
+                    results.push('---');
+                } else { // an ExtensionBlockMetadata object
+                    results.push(this._prepareBlockInfo(serviceName, blockInfo));
                 }
-                results.push(result);
             } catch (e) {
                 // TODO: more meaningful error reporting
                 log.error(`Error processing block: ${e.message}, Block:\n${JSON.stringify(blockInfo)}`);
