@@ -121,6 +121,14 @@ class ScriptTreeGenerator {
                 new oldCompilerCompatiblity.ScriptTreeGeneratorStub(this) :
                 null
         );
+        this._pmCompilerStub = null;
+    }
+
+    getPMStub () {
+        if (!this._pmCompilerStub) {
+            this._pmCompilerStub = this.oldCompilerStub || new oldCompilerCompatiblity.ScriptTreeGeneratorStub(this);
+        }
+        return this._pmCompilerStub;
     }
 
     setProcedureVariant (procedureVariant) {
@@ -257,6 +265,17 @@ class ScriptTreeGenerator {
         const compilerExtension = this.runtime.compilerExtensions.get(block.opcode);
         if (compilerExtension && compilerExtension.type !== 'command') {
             return this.descendCompilerExtensionInput(block, compilerExtension);
+        }
+
+        const pmIr = this.runtime.compiledExtensionBlocks && this.runtime.compiledExtensionBlocks.ir.get(block.opcode);
+        if (pmIr) {
+            const oldNode = pmIr(this.getPMStub().fakeThis, block);
+            if (oldNode) {
+                return new IntermediateInput(InputOpcode.OLD_COMPILER_COMPATIBILITY_LAYER, InputType.ANY, {
+                    oldNode,
+                    pmCompileOpcode: block.opcode
+                }, true);
+            }
         }
 
         if (this.oldCompilerStub) {
@@ -705,6 +724,25 @@ class ScriptTreeGenerator {
             return new IntermediateStackBlock(StackOpcode.VISUAL_REPORT, {
                 input: this.descendCompilerExtensionInput(block, compilerExtension)
             });
+        }
+
+        const pmIr = this.runtime.compiledExtensionBlocks && this.runtime.compiledExtensionBlocks.ir.get(block.opcode);
+        if (pmIr) {
+            const oldNode = pmIr(this.getPMStub().fakeThis, block);
+            if (oldNode) {
+                if (oldNode.kind === 'stack') {
+                    return new IntermediateStackBlock(InputOpcode.OLD_COMPILER_COMPATIBILITY_LAYER, {
+                        oldNode,
+                        pmCompileOpcode: block.opcode
+                    }, true);
+                }
+                return new IntermediateStackBlock(StackOpcode.VISUAL_REPORT, {
+                    input: new IntermediateInput(InputOpcode.OLD_COMPILER_COMPATIBILITY_LAYER, InputType.ANY, {
+                        oldNode,
+                        pmCompileOpcode: block.opcode
+                    }, true)
+                });
+            }
         }
 
         if (this.oldCompilerStub) {

@@ -540,6 +540,21 @@ class Runtime extends EventEmitter {
             this.compilerExtensions.set(opcode, compiler);
         }
 
+        // PenguinMod compatibility: compiled extension block IR/JS handlers
+        this.compiledExtensionBlocks = {
+            ir: new Map(),
+            js: new Map()
+        };
+        // PenguinMod compatibility: custom value serializers & variable types
+        this.serializers = new Map();
+        this.customVariableTypes = new Map();
+        // PenguinMod compatibility: camera state
+        this.cameras = {
+            default: {pos: [0, 0], scale: 1, dir: 0, silent: false}
+        };
+        // PenguinMod compatibility: extension audio contexts
+        this.extensionAudioContexts = new Map();
+
         this.debug = false;
 
         this.interpolationEnabled = false;
@@ -1191,6 +1206,106 @@ class Runtime extends EventEmitter {
         if (registered) this.resetAllCaches();
     }
 
+    /**
+     * PenguinMod compatibility: register a custom value serializer/deserializer.
+     * @param {string} id - Unique serializer identifier (usually customId).
+     * @param {Function} serialize - Function converting a custom value to JSON-safe data.
+     * @param {Function} deserialize - Function reconstructing the custom value.
+     */
+    registerSerializer (id, serialize, deserialize) {
+        if (!id) return;
+        this.serializers.set(id, {serialize, deserialize});
+    }
+
+    /**
+     * PenguinMod compatibility: register a custom variable class by type name.
+     * @param {string} type - Variable type name (e.g. 'canvas').
+     * @param {Function} VariableClass - Constructor for this variable type.
+     */
+    registerVariable (type, VariableClass) {
+        if (!type || !VariableClass) return;
+        this.customVariableTypes.set(type, VariableClass);
+    }
+
+    /**
+     * PenguinMod compatibility: get camera state for a screen/camera id.
+     * @param {string|number} [screen='default'] - Camera identifier.
+     * @returns {{pos: number[], scale: number, dir: number, silent: boolean}} Camera state.
+     */
+    getCamera (screen = 'default') {
+        const key = (screen === 0 || screen === '0') ? 'default' : screen;
+        if (!this.cameras[key]) {
+            this.cameras[key] = {pos: [0, 0], scale: 1, dir: 0, silent: false};
+        }
+        return this.cameras[key];
+    }
+
+    /**
+     * PenguinMod compatibility: update camera state and renderer projection.
+     * @param {string|number} [screen='default'] - Camera identifier.
+     * @param {object} [state] - Partial camera state to merge.
+     */
+    updateCamera (screen = 'default', state) {
+        const key = (screen === 0 || screen === '0') ? 'default' : screen;
+        const cam = this.getCamera(key);
+        if (state && typeof state === 'object') {
+            Object.assign(cam, state);
+        }
+        if (key === 'default' && this.renderer) {
+            const rot = (-cam.dir / 180) * Math.PI;
+            const s = Math.sin(rot) * cam.scale;
+            const c = Math.cos(rot) * cam.scale;
+            const w = this.stageWidth / 2;
+            const h = this.stageHeight / 2;
+            const [x, y] = cam.pos;
+            this.renderer._projection = [
+                c / w, -s / h, 0, 0,
+                s / w, c / h, 0, 0,
+                0, 0, -1, 0,
+                ((c * -x) + (s * -y)) / w, ((c * -y) - (s * -x)) / h, 0, 1
+            ];
+            this.renderer.dirty = true;
+            if (!cam.silent) {
+                this.requestRedraw();
+            }
+        }
+    }
+
+    /**
+     * PenguinMod compatibility: register an extension's Web Audio context & gain node.
+     * @param {string} extensionId - Extension identifier.
+     * @param {AudioContext} audioContext - The extension's AudioContext.
+     * @param {GainNode} [gainNode] - Optional master gain node for volume control.
+     */
+    registerExtensionAudioContext (extensionId, audioContext, gainNode) {
+        if (!extensionId || !audioContext) return;
+        this.extensionAudioContexts.set(extensionId, {audioContext, gainNode});
+    }
+
+    /**
+     * PenguinMod compatibility: register compiled IR/JS handlers for extension blocks.
+     * @param {string} extensionId - The extension's ID.
+     * @param {object} compileInfo - Object containing `ir` and `js` opcode handler maps.
+     */
+    registerCompiledExtensionBlocks (extensionId, compileInfo) {
+        if (!compileInfo || typeof compileInfo !== 'object') return;
+        if (compileInfo.ir && typeof compileInfo.ir === 'object') {
+            for (const [opcode, fn] of Object.entries(compileInfo.ir)) {
+                if (typeof fn === 'function') {
+                    this.compiledExtensionBlocks.ir.set(`${extensionId}_${opcode}`, fn);
+                }
+            }
+        }
+        if (compileInfo.js && typeof compileInfo.js === 'object') {
+            for (const [opcode, fn] of Object.entries(compileInfo.js)) {
+                if (typeof fn === 'function') {
+                    this.compiledExtensionBlocks.js.set(`${extensionId}_${opcode}`, fn);
+                }
+            }
+        }
+        this.resetAllCaches();
+    }
+
     getMonitorState () {
         return this._monitorState;
     }
@@ -1230,7 +1345,11 @@ class Runtime extends EventEmitter {
             name: maybeFormatMessage(extensionInfo.name),
             showStatusButton: extensionInfo.showStatusButton,
             blockIconURI: extensionInfo.blockIconURI,
-            menuIconURI: extensionInfo.menuIconURI
+            menuIconURI: extensionInfo.menuIconURI,
+            isDynamic: Boolean(extensionInfo.isDynamic),
+            orderBlocks: typeof extensionInfo.orderBlocks === 'function' ?
+                extensionInfo.orderBlocks :
+                null
         };
 
         if (extensionInfo.color1) {
@@ -1990,7 +2109,13 @@ class Runtime extends EventEmitter {
             xml += ` ${statusButtonXML}`;
             xml += ` ${colorXML}`;
             xml += ` ${menuIconXML}>`;
-            xml += paletteBlocks.map(block => block.xml).join('');
+            const blockXMLs = paletteBlocks.map(block => block.xml);
+            if (typeof categoryInfo.orderBlocks === 'function') {
+                const ordered = categoryInfo.orderBlocks(blockXMLs);
+                xml += Array.isArray(ordered) ? ordered.join('') : String(ordered);
+            } else {
+                xml += blockXMLs.join('');
+            }
             xml += '</category>';
 
             return {

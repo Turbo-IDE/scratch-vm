@@ -372,8 +372,21 @@ class JSGenerator {
             // Compatibility layer inputs never use flags.
             return expression(this.generateCompatibilityLayerCall(node, false), Precedence.YIELD);
 
-        case InputOpcode.OLD_COMPILER_COMPATIBILITY_LAYER:
+        case InputOpcode.OLD_COMPILER_COMPATIBILITY_LAYER: {
+            if (node && node.pmCompileOpcode) {
+                const pmJs = this.target.runtime.compiledExtensionBlocks &&
+                    this.target.runtime.compiledExtensionBlocks.js.get(node.pmCompileOpcode);
+                if (pmJs) {
+                    const typedInput = pmJs(
+                        node.oldNode,
+                        this.oldCompilerStub.fakeThis,
+                        oldCompilerCompatibility.JSGeneratorStub.unstable_exports
+                    );
+                    return foreign(typedInput.asSafe());
+                }
+            }
             return foreign(this.oldCompilerStub.descendInputFromNewCompiler(block));
+        }
 
         case InputOpcode.EXTENSION:
             return foreign(this.generateExtensionCompilerSource(node));
@@ -797,8 +810,21 @@ class JSGenerator {
             break;
         }
 
-        case InputOpcode.OLD_COMPILER_COMPATIBILITY_LAYER:
+        case InputOpcode.OLD_COMPILER_COMPATIBILITY_LAYER: {
+            if (node && node.pmCompileOpcode) {
+                const pmJs = this.target.runtime.compiledExtensionBlocks &&
+                    this.target.runtime.compiledExtensionBlocks.js.get(node.pmCompileOpcode);
+                if (pmJs) {
+                    pmJs(
+                        node.oldNode,
+                        this.oldCompilerStub.fakeThis,
+                        oldCompilerCompatibility.JSGeneratorStub.unstable_exports
+                    );
+                    return;
+                }
+            }
             return this.oldCompilerStub.descendStackedBlockFromNewCompiler(block);
+        }
 
         case StackOpcode.HAT_EDGE:
             this.isInHat = true;

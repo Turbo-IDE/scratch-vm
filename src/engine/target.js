@@ -509,6 +509,15 @@ class Target extends EventEmitter {
     }
 
     /**
+     * PenguinMod compatibility: bind this target to a camera screen.
+     * @param {string|number} screen - Camera identifier.
+     */
+    bindToCamera (screen) {
+        this.cameraBound = screen;
+        this.setCustomState('CAMERA_INFO', screen);
+    }
+
+    /**
      * Call to destroy a target.
      * @abstract
      */

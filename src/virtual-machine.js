@@ -326,6 +326,17 @@ class VirtualMachine extends EventEmitter {
                     Thread: require('./engine/thread.js'),
                     execute: require('./engine/execute.js')
                 };
+            },
+
+            // PenguinMod compatibility: direct getters for legacy compiler classes
+            get JSGenerator () {
+                return this.i_will_not_ask_for_help_when_these_break().JSGenerator;
+            },
+            get IRGenerator () {
+                return this.i_will_not_ask_for_help_when_these_break().IRGenerator;
+            },
+            get ScriptTreeGenerator () {
+                return this.i_will_not_ask_for_help_when_these_break().ScriptTreeGenerator;
             }
         };
     }

@@ -1,4 +1,5 @@
 const MathUtil = require('../util/math-util');
+const {translateScreenPos} = require('../util/pos-math');
 
 const roundToThreeDecimals = number => Math.round(number * 1000) / 1000;
 
@@ -17,6 +18,15 @@ class Mouse {
          * @type{!Runtime}
          */
         this.runtime = runtime;
+        this.cameraId = 0;
+    }
+
+    /**
+     * PenguinMod compatibility: bind mouse coordinate reporting to a camera.
+     * @param {string|number} cameraId - Camera identifier.
+     */
+    bindToCamera (cameraId) {
+        this.cameraId = cameraId;
     }
 
     /**
@@ -139,10 +149,14 @@ class Mouse {
      * @return {number} Clamped and integer rounded X position of the mouse cursor.
      */
     getScratchX () {
-        if (this.runtime.runtimeOptions.miscLimits) {
-            return Math.round(this._scratchX);
+        let x = this._scratchX;
+        if (this.runtime && typeof this.runtime.getCamera === 'function') {
+            x = translateScreenPos(this.runtime, this.cameraId, this._scratchX, this._scratchY)[0];
         }
-        return roundToThreeDecimals(this._scratchX);
+        if (this.runtime.runtimeOptions.miscLimits) {
+            return Math.round(x);
+        }
+        return roundToThreeDecimals(x);
     }
 
     /**
@@ -150,10 +164,14 @@ class Mouse {
      * @return {number} Clamped and integer rounded Y position of the mouse cursor.
      */
     getScratchY () {
-        if (this.runtime.runtimeOptions.miscLimits) {
-            return Math.round(this._scratchY);
+        let y = this._scratchY;
+        if (this.runtime && typeof this.runtime.getCamera === 'function') {
+            y = translateScreenPos(this.runtime, this.cameraId, this._scratchX, this._scratchY)[1];
         }
-        return roundToThreeDecimals(this._scratchY);
+        if (this.runtime.runtimeOptions.miscLimits) {
+            return Math.round(y);
+        }
+        return roundToThreeDecimals(y);
     }
 
     /**
