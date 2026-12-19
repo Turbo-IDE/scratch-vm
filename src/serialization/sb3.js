@@ -1775,9 +1775,9 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
             const entry = object.customVariables[varId];
             const [name, type, rawValue] = entry;
             const newCustomVar = Variable.create(varId, name, type, false, runtime);
-            if (typeof newCustomVar.fromJSON === 'function' && rawValue !== undefined) {
+            if (typeof newCustomVar.fromJSON === 'function' && typeof rawValue !== 'undefined') {
                 newCustomVar.fromJSON(rawValue);
-            } else if (rawValue !== undefined && newCustomVar.constructor === Variable) {
+            } else if (typeof rawValue !== 'undefined' && newCustomVar.constructor === Variable) {
                 newCustomVar.value = deserializeCustomValue(rawValue, target, runtime);
             }
             target.variables[newCustomVar.id] = newCustomVar;

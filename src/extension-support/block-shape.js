@@ -56,7 +56,7 @@ const BlockShape = {
     /**
      * pm: Output shape: ticket (Dates).
      */
-    TICKET: 11,
+    TICKET: 11
 };
 
 module.exports = BlockShape;
