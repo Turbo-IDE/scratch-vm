@@ -25,7 +25,14 @@ const defaults = {
     gandiPhysics: '/static/turboshare-extensions/gandi-physics.js',
     gandiParticles: '/static/turboshare-extensions/gandi-particles.js',
     gandiLighting: '/static/turboshare-extensions/gandi-lighting.js',
-    GandiKamera: '/static/turboshare-extensions/gandi-kamera.js'
+    GandiKamera: '/static/turboshare-extensions/gandi-kamera.js',
+
+    // ── PenguinMod default URLs ───────────────────────────────────────
+    // These cover bare IDs that PenguinMod projects may store without a URL
+    // when the extension was community-hosted, not built in.
+
+    // griffpatch box2d (compatible TurboWarp version)
+    griffpatch: 'https://extensions.turbowarp.org/box2d.js',
 };
 
 module.exports = defaults;

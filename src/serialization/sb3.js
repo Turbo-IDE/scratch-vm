@@ -1622,6 +1622,9 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
     if (Object.prototype.hasOwnProperty.call(object, 'blocks')) {
         deserializeBlocks(object.blocks);
         collapseConstants(object.blocks);
+        // Apply PenguinMod opcode migration patches (jwUnite → core, operators prefix fix)
+        const pmPatches = require('./pm-extension-patches');
+        pmPatches.patchBlocks(object.blocks);
         if (runtime.extendableOperators) {
             collapseOperators(object.blocks);
         }

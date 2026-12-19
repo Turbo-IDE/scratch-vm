@@ -40,7 +40,105 @@ const defaultBuiltinExtensions = {
     mistwarpMarketplace: () => require('../extensions/mistwarp_games').MistWarpMarketplace,
     mistwarpInventory: () => require('../extensions/mistwarp_games').MistWarpInventory,
     // tw: core extension
-    tw: () => require('../extensions/tw')
+    tw: () => require('../extensions/tw'),
+
+    // ── PenguinMod built-in extensions ────────────────────────────────
+    // twFiles: replaces jgFiles as it works better on other devices
+    twFiles: () => require('../extensions/pm_imported/tw_files'),
+
+    // pm: category expansions
+    pmMotionExpansion: () => require('../extensions/pm_imported/pm_motionExpansion'),
+    pmOperatorsExpansion: () => require('../extensions/pm_imported/pm_operatorsExpansion'),
+    pmSensingExpansion: () => require('../extensions/pm_imported/pm_sensingExpansion'),
+    pmControlsExpansion: () => require('../extensions/pm_imported/pm_controlsExpansion'),
+    pmEventsExpansion: () => require('../extensions/pm_imported/pm_eventsExpansion'),
+    pmInlineBlocks: () => require('../extensions/pm_imported/pm_inlineblocks'),
+    pmCamera: () => require('../extensions/pm_imported/pm_camera'),
+
+    // jg: Jeremy's extensions
+    jgFiles: () => require('../extensions/pm_imported/jg_files'),
+    jgWebsiteRequests: () => require('../extensions/pm_imported/jg_websiteRequests'),
+    jgJSON: () => require('../extensions/pm_imported/jg_json'),
+    jgRuntime: () => require('../extensions/pm_imported/jg_runtime'),
+    jgPrism: () => require('../extensions/pm_imported/jg_prism'),
+    jgIframe: () => require('../extensions/pm_imported/jg_iframe'),
+    jgExtendedAudio: () => require('../extensions/pm_imported/jg_audio'),
+    jgScratchAuthenticate: () => require('../extensions/pm_imported/jg_scratchAuth'),
+    JgPermissionBlocks: () => require('../extensions/pm_imported/jg_permissions'),
+    jgClones: () => require('../extensions/pm_imported/jg_clones'),
+    jgTween: () => require('../extensions/pm_imported/jg_tween'),
+    jgDebugging: () => require('../extensions/pm_imported/jg_debugging'),
+    jgEasySave: () => require('../extensions/pm_imported/jg_easySave'),
+    jgPackagerApplications: () => require('../extensions/pm_imported/jg_packagerApplications'),
+    jgTailgating: () => require('../extensions/pm_imported/jg_tailgating'),
+    jgScripts: () => require('../extensions/pm_imported/jg_scripts'),
+    jg3d: () => require('../extensions/pm_imported/jg_3d'),
+    jg3dVr: () => require('../extensions/pm_imported/jg_3dVr'),
+    jgVr: () => require('../extensions/pm_imported/jg_vr'),
+    jgInterfaces: () => require('../extensions/pm_imported/jg_interfaces'),
+    jgJavascript: () => require('../extensions/pm_imported/jg_javascript'),
+    jgPathfinding: () => require('../extensions/pm_imported/jg_pathfinding'),
+    jgAnimation: () => require('../extensions/pm_imported/jg_animation'),
+    jgStorage: () => require('../extensions/pm_imported/jg_storage'),
+    jgTimers: () => require('../extensions/pm_imported/jg_timers'),
+    jgNineSlices: () => require('../extensions/pm_imported/jg_nineslices'),
+    jgShaders: () => require('../extensions/pm_imported/jg_shaders'),
+
+    // jw: jwklong's extensions
+    jwUnite: () => require('../extensions/pm_imported/jw_unite'),
+    jwProto: () => require('../extensions/pm_imported/jw_proto'),
+    jwPostLit: () => require('../extensions/pm_imported/jw_postlit'),
+    jwReflex: () => require('../extensions/pm_imported/jw_reflex'),
+    jwXml: () => require('../extensions/pm_imported/jw_xml'),
+    jwVector: () => require('../extensions/pm_imported/jwVector'),
+    jwArray: () => require('../extensions/pm_imported/jwArray'),
+    jwTargets: () => require('../extensions/pm_imported/jwTargets'),
+    jwPsychic: () => require('../extensions/pm_imported/jwPsychic'),
+    jwLambda: () => require('../extensions/pm_imported/jwLambda'),
+    jwNum: () => require('../extensions/pm_imported/jwNum'),
+    jwColor: () => require('../extensions/pm_imported/jwColor'),
+    jwStorage: () => require('../extensions/pm_imported/jwStorage'),
+    jwDate: () => require('../extensions/pm_imported/jwDate'),
+    jwScope: () => require('../extensions/pm_imported/jwScope'),
+    jwXML: () => require('../extensions/pm_imported/jwXML'),
+    jwPointer: () => require('../extensions/pm_imported/jwPointer'),
+    jwInt: () => require('../extensions/pm_imported/jwInt'),
+    jwKylomask: () => require('../extensions/pm_imported/jwKylomask'),
+    jwEncrypt: () => require('../extensions/pm_imported/jw_encrypt'),
+    jwStructs: () => require('../extensions/pm_imported/jw_structs'),
+
+    // gsa: gsa extensions
+    gsaCanvas: () => require('../extensions/pm_imported/gsa_canvas'),
+    gsaColorUtils: () => require('../extensions/pm_imported/gsa_colorUtilBlocks'),
+    gsaObjectVars: () => require('../extensions/pm_imported/gsa_objectVars'),
+    gsaTempVars: () => require('../extensions/pm_imported/gsa_tempVars'),
+
+    // theshovel extensions
+    theshovelCanvasEffects: () => require('../extensions/pm_imported/theshovel_canvasEffects'),
+    theshovelColorPicker: () => require('../extensions/pm_imported/theshovel_colorPicker'),
+    theshovelCustomStyles: () => require('../extensions/pm_imported/theshovel_customStyles'),
+    theshovelLzString: () => require('../extensions/pm_imported/theshovel_lzString'),
+    theshovelProfanity: () => require('../extensions/pm_imported/theshovel_profanity'),
+
+    // sharkpool extensions
+    sharkpoolPrinting: () => require('../extensions/pm_imported/sharkpool_printing'),
+
+    // sp: SharkPool
+    spJavascriptV2: () => require('../extensions/pm_imported/sp_javascriptV2'),
+
+    // silvxrcat extensions
+    silvxrcatOddMessages: () => require('../extensions/pm_imported/silvxrcat_oddmessages'),
+
+    // other community extensions
+    gamepadExtension: () => require('../extensions/pm_imported/GamepadExtension'),
+    gameUtils: () => require('../extensions/pm_imported/gameutils'),
+    xelttalivClippingBlending: () => require('../extensions/pm_imported/xeltalliv_clippingblending'),
+    iygPerlinNoise: () => require('../extensions/pm_imported/iyg_perlin_noise'),
+    lilyTempVars2: () => require('../extensions/pm_imported/lily_tempVars2'),
+    lmsUtilsBlocks: () => require('../extensions/pm_imported/lmsutilsblocks'),
+    scratchLabAnimatedText: () => require('../extensions/pm_imported/scratchLab_animatedText'),
+    text: () => require('../extensions/pm_imported/scratchLab_animatedText'),
+    blockly2math: () => require('../extensions/pm_imported/blockly-2/math.js')
 };
 
 const coreExtensions = [

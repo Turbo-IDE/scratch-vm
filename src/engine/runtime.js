@@ -136,6 +136,32 @@ const ArgumentTypeMap = (() => {
             fieldName: 'SOUND_MENU'
         }
     };
+    // ── PenguinMod argument types ──────────────────────────────────────
+    map[ArgumentType.POLYGON] = {
+        check: 'math_polygon',
+        shadow: {
+            type: 'polygon'
+        }
+    };
+    map[ArgumentType.CUSTOM] = {
+        fieldType: 'field_customInput'
+    };
+    // VARIABLE, LIST and BROADCAST are fields — handled like IMAGE
+    map[ArgumentType.VARIABLE] = {
+        fieldType: 'field_variable',
+        fieldName: 'VARIABLE'
+    };
+    map[ArgumentType.LIST] = {
+        fieldType: 'field_list',
+        fieldName: 'LIST'
+    };
+    map[ArgumentType.BROADCAST] = {
+        fieldType: 'field_broadcast',
+        fieldName: 'BROADCAST_OPTION'
+    };
+    map[ArgumentType.SEPERATOR] = {
+        fieldType: 'field_vertical_separator'
+    };
     return map;
 })();
 

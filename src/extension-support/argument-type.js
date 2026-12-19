@@ -51,7 +51,42 @@ const ArgumentType = {
     /**
      * Name of sound in the current target
      */
-    SOUND: 'sound'
+    SOUND: 'sound',
+
+    // ── PenguinMod extension types ──────────────────────────────────────
+
+    /**
+     * pm: creates an input with n x,y coordinate pairs
+     */
+    POLYGON: 'polygon',
+
+    /**
+     * pm: creates a user-defined DOM input (custom field)
+     */
+    CUSTOM: 'custom',
+
+    /**
+     * pm: Variable menu
+     * @deprecated Not fully functional yet
+     */
+    VARIABLE: 'variable',
+
+    /**
+     * pm: List menu
+     * @deprecated Not fully functional yet
+     */
+    LIST: 'list',
+
+    /**
+     * pm: Broadcast menu
+     * @deprecated Not fully functional yet
+     */
+    BROADCAST: 'broadcast',
+
+    /**
+     * pm: Vertical separator between block arguments
+     */
+    SEPERATOR: 'seperator'
 };
 
 module.exports = ArgumentType;

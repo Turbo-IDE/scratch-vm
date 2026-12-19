@@ -946,6 +946,9 @@ class VirtualMachine extends EventEmitter {
      */
     async _loadExtensions (extensionIDs, extensionURLs = new Map()) {
         const defaultExtensionURLs = require('./extension-support/tw-default-extension-urls');
+        // Apply PenguinMod serialization patches to migrate deprecated/renamed IDs
+        const pmPatches = require('./serialization/pm-extension-patches');
+        extensionIDs = pmPatches.patchExtensionIDs(extensionIDs, extensionURLs);
         const extensionPromises = [];
         for (const extensionID of extensionIDs) {
             if (
