@@ -32,6 +32,7 @@ class Scratch3ControlBlocks {
             control_wait_until: this.waitUntil,
             control_if: this.if,
             control_if_else: this.ifElse,
+            control_expandableIf: this.expandableIf,
             control_stop: this.stop,
             control_create_clone_of: this.createClone,
             control_delete_this_clone: this.deleteClone,
@@ -139,6 +140,22 @@ class Scratch3ControlBlocks {
             util.startBranch(1, false);
         } else {
             util.startBranch(2, false);
+        }
+    }
+
+    expandableIf (args, util) {
+        const block = util.thread.blockContainer.getBlock(util.thread.peekStack());
+        const branchCount = Number((block && block.mutation && block.mutation.branches) || 1);
+        const hasElse = Boolean(block && block.mutation && block.mutation['ends-in-else'] === 'true');
+        const condCount = hasElse ? Math.max(0, branchCount - 1) : Math.max(0, branchCount);
+        for (let i = 1; i <= condCount; i++) {
+            if (Cast.toBoolean(args[`BOOL${i}`])) {
+                util.startBranch(i, false);
+                return;
+            }
+        }
+        if (hasElse && branchCount >= 1) {
+            util.startBranch(branchCount, false);
         }
     }
 

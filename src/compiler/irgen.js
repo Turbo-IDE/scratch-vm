@@ -789,6 +789,33 @@ class ScriptTreeGenerator {
                 whenTrue: this.descendSubstack(block, 'SUBSTACK'),
                 whenFalse: this.descendSubstack(block, 'SUBSTACK2')
             });
+        case 'control_expandableIf': {
+            const branchCount = Number((block.mutation && block.mutation.branches) || 1);
+            const hasElse = Boolean(block.mutation && block.mutation['ends-in-else'] === 'true');
+            const condCount = hasElse ? Math.max(0, branchCount - 1) : Math.max(0, branchCount);
+            let currentElse = hasElse && branchCount >= 1 ?
+                this.descendSubstack(block, `SUBSTACK${branchCount}`) :
+                new IntermediateStack();
+            if (condCount === 0) {
+                return new IntermediateStackBlock(StackOpcode.CONTROL_IF_ELSE, {
+                    condition: this.createConstantInput(hasElse).toType(InputType.BOOLEAN),
+                    whenTrue: currentElse,
+                    whenFalse: new IntermediateStack()
+                });
+            }
+            for (let i = condCount; i >= 1; i--) {
+                const ifNode = new IntermediateStackBlock(StackOpcode.CONTROL_IF_ELSE, {
+                    condition: this.descendInputOfBlock(block, `BOOL${i}`).toType(InputType.BOOLEAN),
+                    whenTrue: this.descendSubstack(block, `SUBSTACK${i}`),
+                    whenFalse: currentElse
+                });
+                if (i === 1) {
+                    return ifNode;
+                }
+                currentElse = new IntermediateStack([ifNode]);
+            }
+            break;
+        }
         case 'control_repeat':
             return new IntermediateStackBlock(StackOpcode.CONTROL_REPEAT, {
                 times: this.descendInputOfBlock(block, 'TIMES').toType(InputType.NUMBER),
