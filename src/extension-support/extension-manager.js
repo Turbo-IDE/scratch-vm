@@ -354,7 +354,7 @@ class ExtensionManager {
                 parsedURL.host === 'aftercode-extensions.vercel.app' &&
                 parsedURL.pathname === '/DANV/WOW-extension.js'
             ) {
-                return 'https://editor.turboshare.org.uk/static/turboshare-extensions/WOWEconomy.js';
+                return '/static/turboshare-extensions/WOWEconomy.js';
             }
         } catch (e) {
             // Relative or otherwise invalid URLs are handled by the existing URL resolution logic.

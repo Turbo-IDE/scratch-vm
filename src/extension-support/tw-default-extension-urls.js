@@ -17,7 +17,7 @@ const defaults = {
     // Video Sprites - https://lab.scratch.mit.edu/videosprites/
     videoSprites: 'https://extensions.turbowarp.org/lab/video-sprites.js',
 
-    // DANV WOW Economy - https://turboshare.org.uk/users/StudioDANV
+    // DANV WOW Economy - local path
     danvWowEconomy: '/static/turboshare-extensions/WOWEconomy.js',
 
     // Turbo-IDE G3 engine extensions - served by this editor itself; used when a
@@ -33,6 +33,10 @@ const defaults = {
 
     // griffpatch box2d (compatible TurboWarp version)
     griffpatch: 'https://extensions.turbowarp.org/box2d.js',
+
+    // PenguinMod gallery extensions (fallback to PM gallery if not built-in)
+    // Note: Most PM extensions are now built-in; these are for gallery-hosted ones.
+    penguinmod: 'https://extensions.penguinmod.com/extensions/penguinmod.js',
 };
 
 module.exports = defaults;

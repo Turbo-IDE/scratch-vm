@@ -56,7 +56,18 @@ class SecurityManager {
      * @returns {Promise<string>|string} The URL to actually load.
      */
     rewriteExtensionURL (extensionURL) {
-        return Promise.resolve(extensionURL);
+        // PenguinMod: rewrite deprecated penguinmod.site to penguinmod.com
+        let normalURL = extensionURL.replace('penguinmod.site', 'penguinmod.com');
+        // PenguinMod: rewrite SharkPool extensions due to gallery outage
+        if (normalURL.includes('sharkpools-extensions.vercel.app')) {
+            if (normalURL.startsWith('https://')) {
+                normalURL = normalURL.replace(
+                    'sharkpools-extensions.vercel.app',
+                    'sharkpool-sp.github.io/SharkPools-Extensions'
+                );
+            }
+        }
+        return Promise.resolve(normalURL);
     }
 
     /**

@@ -1,6 +1,6 @@
 const ArgumentType = require('./argument-type');
 const BlockType = require('./block-type');
-const BlockShape = require('./tw-block-shape');
+const BlockShape = require('./block-shape');
 const TargetType = require('./target-type');
 const ArgumentAlignment = require('./argument-alignment');
 const NotchShape = require('./notch-shape');
