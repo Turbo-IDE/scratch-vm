@@ -277,7 +277,7 @@ class Target extends EventEmitter {
      */
     createVariable (id, name, type, isCloud) {
         if (!Object.prototype.hasOwnProperty.call(this.variables, id)) {
-            const newVariable = Variable.create(id, name, type, false);
+            const newVariable = Variable.create(id, name, type, false, this.runtime);
             if (isCloud && this.isStage && this.runtime.canAddCloudVariable()) {
                 newVariable.isCloud = true;
                 this.runtime.addCloudVariable();

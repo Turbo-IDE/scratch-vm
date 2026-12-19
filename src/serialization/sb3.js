@@ -808,13 +808,54 @@ const serializeSound = function (sound) {
  * separated by type to compress the representation of each given variable and
  * reduce duplicate information.
  */
-const serializeVariables = function (variables) {
+const serializeCustomValue = function (value, runtime) {
+    if (Array.isArray(value)) {
+        return value.map(item => serializeCustomValue(item, runtime));
+    }
+    if (
+        value !== null &&
+        typeof value === 'object' &&
+        typeof value.customId === 'string' &&
+        runtime &&
+        runtime.serializers &&
+        runtime.serializers.has(value.customId)
+    ) {
+        const entry = runtime.serializers.get(value.customId);
+        return {
+            customId: value.customId,
+            data: entry.serialize(value)
+        };
+    }
+    return value;
+};
+
+const deserializeCustomValue = function (value, target, runtime) {
+    if (Array.isArray(value)) {
+        return value.map(item => deserializeCustomValue(item, target, runtime));
+    }
+    if (
+        value !== null &&
+        typeof value === 'object' &&
+        typeof value.customId === 'string' &&
+        Object.prototype.hasOwnProperty.call(value, 'data') &&
+        runtime &&
+        runtime.serializers &&
+        runtime.serializers.has(value.customId)
+    ) {
+        const entry = runtime.serializers.get(value.customId);
+        return entry.deserialize(value.data, target);
+    }
+    return value;
+};
+
+const serializeVariables = function (variables, runtime) {
     const obj = Object.create(null);
     // separate out variables into types at the top level so we don't have
     // keep track of a type for each
     obj.variables = Object.create(null);
     obj.lists = Object.create(null);
     obj.broadcasts = Object.create(null);
+    obj.customVariables = Object.create(null);
     for (const varId in variables) {
         const v = variables[varId];
         if (v.type === Variable.BROADCAST_MESSAGE_TYPE) {
@@ -822,12 +863,17 @@ const serializeVariables = function (variables) {
             continue;
         }
         if (v.type === Variable.LIST_TYPE) {
-            obj.lists[varId] = [v.name, v.value];
+            obj.lists[varId] = [v.name, serializeCustomValue(v.value, runtime)];
+            continue;
+        }
+        if (v.type !== Variable.SCALAR_TYPE) {
+            const rawVal = typeof v.toJSON === 'function' ? v.toJSON() : serializeCustomValue(v.value, runtime);
+            obj.customVariables[varId] = [v.name, v.type, rawVal];
             continue;
         }
 
         // otherwise should be a scalar type
-        obj.variables[varId] = [v.name, v.value];
+        obj.variables[varId] = [v.name, serializeCustomValue(v.value, runtime)];
         // only scalar vars have the potential to be cloud vars
         if (v.isCloud) obj.variables[varId].push(true);
     }
@@ -897,10 +943,13 @@ const serializeTarget = function (target, extensions, usedConstants) {
     let targetExtensions = [];
     obj.isStage = target.isStage;
     obj.name = obj.isStage ? 'Stage' : target.name;
-    const vars = serializeVariables(target.variables);
+    const vars = serializeVariables(target.variables, target.runtime);
     obj.variables = vars.variables;
     obj.lists = vars.lists;
     obj.broadcasts = vars.broadcasts;
+    if (Object.keys(vars.customVariables).length > 0) {
+        obj.customVariables = vars.customVariables;
+    }
     [obj.blocks, targetExtensions] = serializeBlocks(expandOperators(target.blocks, usedConstants));
     obj.comments = serializeComments(target.comments);
     if (target.frames && Object.keys(target.frames).length > 0) {
@@ -1689,7 +1738,7 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
                 isCloud
             );
             if (isCloud) runtime.addCloudVariable();
-            newVariable.value = variable[1];
+            newVariable.value = deserializeCustomValue(variable[1], target, runtime);
             target.variables[newVariable.id] = newVariable;
         }
     }
@@ -1702,7 +1751,7 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
                 Variable.LIST_TYPE,
                 false
             );
-            newList.value = list[1];
+            newList.value = deserializeCustomValue(list[1], target, runtime);
             target.variables[newList.id] = newList;
         }
     }
@@ -1718,6 +1767,20 @@ const parseScratchObject = function (object, runtime, extensions, zip, assets) {
             // no need to explicitly set the value, variable constructor
             // sets the value to the same as the name for broadcast msgs
             target.variables[newBroadcast.id] = newBroadcast;
+        }
+    }
+    if (Object.prototype.hasOwnProperty.call(object, 'customVariables')) {
+        for (const varId in object.customVariables) {
+            if (!Object.prototype.hasOwnProperty.call(object.customVariables, varId)) continue;
+            const entry = object.customVariables[varId];
+            const [name, type, rawValue] = entry;
+            const newCustomVar = Variable.create(varId, name, type, false, runtime);
+            if (typeof newCustomVar.fromJSON === 'function' && rawValue !== undefined) {
+                newCustomVar.fromJSON(rawValue);
+            } else if (rawValue !== undefined && newCustomVar.constructor === Variable) {
+                newCustomVar.value = deserializeCustomValue(rawValue, target, runtime);
+            }
+            target.variables[newCustomVar.id] = newCustomVar;
         }
     }
     if (Object.prototype.hasOwnProperty.call(object, 'comments')) {

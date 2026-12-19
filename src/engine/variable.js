@@ -33,6 +33,10 @@ class Variable {
             this.value = this.name;
             break;
         default:
+            if (typeof this.type === 'string' && this.type.length > 0) {
+                this.value = null;
+                break;
+            }
             throw new Error(`Invalid variable type: ${this.type}`);
         }
     }
@@ -41,11 +45,16 @@ class Variable {
      * Create a new variable.
      * @param {string | null} id Id of the variable.
      * @param {string} name Name of the variable.
-     * @param {string} type Type of the variable, one of '' or 'list'
+     * @param {string} type Type of the variable, one of '' or 'list', or a registered custom type.
      * @param {boolean} isCloud Whether the variable is stored in the cloud.
+     * @param {object} [runtime] Optional Runtime to resolve customVariableTypes.
      * @returns {Variable} The new variable.
      */
-    static create (id, name, type, isCloud) {
+    static create (id, name, type, isCloud, runtime) {
+        if (runtime && runtime.customVariableTypes && runtime.customVariableTypes.has(type)) {
+            const CustomVariableClass = runtime.customVariableTypes.get(type);
+            return new CustomVariableClass(runtime, id, name);
+        }
         // This looks silly, but all the JavaScript engines handle this by making a new hidden class for this variable.
         // That means that the browser engine can specialize compiled JS to take advantage of "this variable is always
         // a small integer" instead of having to use the much slower generic paths that one shared hidden class forces.
