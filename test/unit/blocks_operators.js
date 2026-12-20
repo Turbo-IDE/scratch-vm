@@ -5,6 +5,29 @@ const blocks = new Operators(null);
 
 test('getPrimitives', t => {
     t.type(blocks.getPrimitives(), 'object');
+    for (const opcode of [
+        'operator_join3',
+        'operator_readLineInMultilineText',
+        'operator_countAppearTimes',
+        'operator_textIncludesLetterFrom',
+        'operator_character_to_code',
+        'operator_code_to_character'
+    ]) {
+        t.type(blocks.getPrimitives()[opcode], 'function');
+    }
+    t.end();
+});
+
+test('PenguinMod text reporters', t => {
+    t.equal(blocks.join3({STRING1: 'a', STRING2: 2, STRING3: 'c'}), 'a2c');
+    t.equal(blocks.readLineInMultilineText({LINE: 2, TEXT: 'first\nsecond'}), 'second');
+    t.equal(blocks.readLineInMultilineText({LINE: 3, TEXT: 'first\nsecond'}), '');
+    t.equal(blocks.charToCode({ONE: 'A'}), 65);
+    t.equal(blocks.codeToChar({ONE: 65}), 'A');
+    t.equal(blocks.countAppearTimes({TEXT1: 'aba', TEXT2: 'ababa'}), 1);
+    t.equal(blocks.countAppearTimes({TEXT1: '', TEXT2: 'abc'}), 0);
+    t.equal(blocks.textIncludesLetterFrom({TEXT1: 'penguin', TEXT2: 'xyzg'}), true);
+    t.equal(blocks.textIncludesLetterFrom({TEXT1: 'penguin', TEXT2: 'xyz'}), false);
     t.end();
 });
 

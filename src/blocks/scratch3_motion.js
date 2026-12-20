@@ -22,6 +22,8 @@ class Scratch3MotionBlocks {
             motion_goto: this.goTo,
             motion_turnright: this.turnRight,
             motion_turnleft: this.turnLeft,
+            motion_turnrightaroundxy: this.turnRightAround,
+            motion_turnleftaroundxy: this.turnLeftAround,
             motion_pointindirection: this.pointInDirection,
             motion_pointtowards: this.pointTowards,
             motion_pointtowards_xy: this.pointTowards_xy,
@@ -29,6 +31,7 @@ class Scratch3MotionBlocks {
             motion_glidesecstoxy: this.glide,
             motion_glideto: this.glideTo,
             motion_ifonedgebounce: this.ifOnEdgeBounce,
+            motion_ifonxybounce: this.ifOnXYBounce,
             motion_setrotationstyle: this.setRotationStyle,
             motion_changexby: this.changeX,
             motion_setx: this.setX,
@@ -116,6 +119,29 @@ class Scratch3MotionBlocks {
     turnLeft (args, util) {
         const degrees = Cast.toNumber(args.DEGREES);
         util.target.setDirection(util.target.direction - degrees);
+    }
+
+    turnRightAround (args, util) {
+        this.turnLeftAround({
+            DEGREES: -Cast.toNumber(args.DEGREES),
+            X: Cast.toNumber(args.X),
+            Y: Cast.toNumber(args.Y)
+        }, util);
+    }
+
+    turnLeftAround (args, util) {
+        const degrees = Cast.toNumber(args.DEGREES);
+        const centerX = Cast.toNumber(args.X);
+        const centerY = Cast.toNumber(args.Y);
+        const radians = (Math.PI * degrees) / 180;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
+        const dx = util.target.x - centerX;
+        const dy = util.target.y - centerY;
+        util.target.setXY(
+            (cos * dx) - (sin * dy) + centerX,
+            (cos * dy) + (sin * dx) + centerY
+        );
     }
 
     pointInDirection (args, util) {
@@ -259,6 +285,53 @@ class Scratch3MotionBlocks {
         const newDirection = MathUtil.radToDeg(Math.atan2(dy, dx)) + 90;
         target.setDirection(newDirection);
         // Keep within the stage.
+        const fencedPosition = target.keepInFence(target.x, target.y);
+        target.setXY(fencedPosition[0], fencedPosition[1]);
+    }
+
+    ifOnXYBounce (args, util) {
+        const x = Cast.toNumber(args.X);
+        const y = Cast.toNumber(args.Y);
+        const target = util.target;
+        const bounds = target.getBounds();
+        if (!bounds) return;
+
+        if (x < bounds.left || x > bounds.right || y < bounds.bottom || y > bounds.top) return;
+
+        const edges = ['left', 'top', 'right', 'bottom'];
+        let nearestEdge = '';
+        let minDistance = Infinity;
+        for (const edge of edges) {
+            let dx;
+            let dy;
+            if (edge === 'left' || edge === 'right') {
+                dx = x - bounds[edge];
+                dy = y - target.y;
+            } else {
+                dx = x - target.x;
+                dy = y - bounds[edge];
+            }
+            const distance = Math.sqrt((dx * dx) + (dy * dy));
+            if (distance < minDistance) {
+                minDistance = distance;
+                nearestEdge = edge;
+            }
+        }
+
+        const radians = MathUtil.degToRad(90 - target.direction);
+        let dx = Math.cos(radians);
+        let dy = -Math.sin(radians);
+        if (nearestEdge === 'left') {
+            dx = Math.max(0.2, Math.abs(dx));
+        } else if (nearestEdge === 'top') {
+            dy = Math.max(0.2, Math.abs(dy));
+        } else if (nearestEdge === 'right') {
+            dx = -Math.max(0.2, Math.abs(dx));
+        } else {
+            dy = -Math.max(0.2, Math.abs(dy));
+        }
+
+        target.setDirection(MathUtil.radToDeg(Math.atan2(dy, dx)) + 90);
         const fencedPosition = target.keepInFence(target.x, target.y);
         target.setXY(fencedPosition[0], fencedPosition[1]);
     }

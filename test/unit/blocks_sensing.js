@@ -11,6 +11,51 @@ test('getPrimitives', t => {
     t.type(s.getPrimitives(), 'object');
     t.type(s.getPrimitives().sensing_keyhit, 'function');
     t.type(s.getPrimitives().sensing_set_of, 'function');
+    for (const opcode of [
+        'sensing_thing_has_number',
+        'sensing_isUpperCase',
+        'sensing_regextest',
+        'sensing_getspritewithattrib',
+        'sensing_getoperatingsystem',
+        'sensing_getbrowser',
+        'sensing_geturl'
+    ]) {
+        t.type(s.getPrimitives()[opcode], 'function');
+    }
+    t.end();
+});
+
+test('PenguinMod sensing reporters', t => {
+    const rt = new Runtime();
+    const sensing = new Sensing(rt);
+    t.equal(sensing.thingHasNumber({TEXT1: 'room 12'}), true);
+    t.equal(sensing.thingHasNumber({TEXT1: 'room'}), false);
+    t.equal(sensing.isCharacterUppercase({text: 'Penguin'}), true);
+    t.equal(sensing.isCharacterUppercase({text: 'penguin'}), false);
+    t.equal(sensing.isCharacterUppercase({text: 'A'}), true);
+    t.equal(sensing.regexTest({text: 'PenguinMod', reg: '^penguin', regrule: 'i'}), true);
+    t.equal(sensing.regexTest({text: 'PenguinMod', reg: '[', regrule: ''}), false);
+    t.end();
+});
+
+test('find sprite by variable name and value', t => {
+    const rt = new Runtime();
+    const sensing = new Sensing(rt);
+    rt.targets = [
+        {
+            id: 'target-1',
+            sprite: {name: 'Penguin'},
+            variables: {
+                var1: {name: 'score', value: 10}
+            }
+        }
+    ];
+
+    t.equal(
+        sensing.getSpriteWithAttribute({var: 'score', val: '10'}),
+        '{"id":"target-1","name":"Penguin"}'
+    );
+    t.equal(sensing.getSpriteWithAttribute({var: 'score', val: '5'}), 'No sprites found');
     t.end();
 });
 

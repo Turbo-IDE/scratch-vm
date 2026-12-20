@@ -45,6 +45,12 @@ class Scratch3OperatorsBlocks {
             operator_random: this.random,
             operator_randomBoolean: this.randomBoolean,
             operator_join: this.join,
+            operator_join3: this.join3,
+            operator_readLineInMultilineText: this.readLineInMultilineText,
+            operator_countAppearTimes: this.countAppearTimes,
+            operator_textIncludesLetterFrom: this.textIncludesLetterFrom,
+            operator_character_to_code: this.charToCode,
+            operator_code_to_character: this.codeToChar,
             operator_letter_of: this.letterOf,
             operator_length: this.length,
             operator_contains: this.contains,
@@ -228,6 +234,40 @@ class Scratch3OperatorsBlocks {
             result += Cast.toString(args[`STRING${i}`]);
         }
         return result;
+    }
+
+    join3 (args) {
+        return Cast.toString(args.STRING1) + Cast.toString(args.STRING2) + Cast.toString(args.STRING3);
+    }
+
+    readLineInMultilineText (args) {
+        const requestedLine = Cast.toNumber(args.LINE);
+        const line = (requestedLine || 1) - 1;
+        return Cast.toString(args.TEXT).split('\n')[line] || '';
+    }
+
+    charToCode (args) {
+        const character = Cast.toString(args.ONE);
+        return character ? character.charCodeAt(0) : NaN;
+    }
+
+    codeToChar (args) {
+        return String.fromCharCode(Cast.toNumber(args.ONE));
+    }
+
+    countAppearTimes (args) {
+        const needle = Cast.toString(args.TEXT1);
+        if (!needle) return 0;
+        return Cast.toString(args.TEXT2).split(needle).length - 1;
+    }
+
+    textIncludesLetterFrom (args) {
+        const text = Cast.toString(args.TEXT1);
+        const letters = Cast.toString(args.TEXT2);
+        for (const letter of letters) {
+            if (text.includes(letter)) return true;
+        }
+        return false;
     }
 
     letterOf (args) {

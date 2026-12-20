@@ -1,6 +1,7 @@
 const Cast = require('../util/cast');
 const Timer = require('../util/timer');
 const getMonitorIdForBlockWithArgs = require('../util/get-monitor-id');
+const {validateRegex} = require('../util/json-block-utilities');
 
 class Scratch3SensingBlocks {
     constructor (runtime) {
@@ -77,8 +78,78 @@ class Scratch3SensingBlocks {
             sensing_userid: () => {}, // legacy no-op block
             sensing_stagewidth: () => this.runtime.stageWidth,
             sensing_stageheight: () => this.runtime.stageHeight,
-            sensing_online: this.isOnline
+            sensing_online: this.isOnline,
+            sensing_thing_has_number: this.thingHasNumber,
+            sensing_isUpperCase: this.isCharacterUppercase,
+            sensing_regextest: this.regexTest,
+            sensing_getspritewithattrib: this.getSpriteWithAttribute,
+            sensing_getoperatingsystem: this.getOperatingSystem,
+            sensing_getbrowser: this.getBrowser,
+            sensing_geturl: this.getURL
         };
+    }
+
+    thingHasNumber (args) {
+        return /\d/.test(Cast.toString(args.TEXT1));
+    }
+
+    isCharacterUppercase (args) {
+        return /[A-Z]/.test(Cast.toString(args.text));
+    }
+
+    regexTest (args) {
+        const pattern = Cast.toString(args.reg);
+        const flags = Cast.toString(args.regrule);
+        if (!validateRegex(pattern, flags)) return false;
+        return new RegExp(pattern, flags).test(Cast.toString(args.text));
+    }
+
+    getSpriteWithAttribute (args) {
+        const variableName = Cast.toString(args.var);
+        const variableValue = Cast.toString(args.val);
+        for (const target of this.runtime.targets) {
+            if (!target.sprite) continue;
+            const variable = Object.values(target.variables).find(item => (
+                item.name === variableName && String(item.value) === variableValue
+            ));
+            if (variable) {
+                return JSON.stringify({id: target.id, name: target.sprite.name});
+            }
+        }
+        return 'No sprites found';
+    }
+
+    getOperatingSystem () {
+        if (typeof navigator === 'undefined' || !('userAgent' in navigator)) return 'Unknown';
+        const agent = navigator.userAgent;
+        if (agent.includes('Windows')) return 'Windows';
+        if (agent.includes('Android')) return 'Android';
+        if (agent.includes('iPad') || agent.includes('iPod') || agent.includes('iPhone')) return 'iOS';
+        if (agent.includes('CrOS')) return 'ChromeOS';
+        if (agent.includes('Linux')) return 'Linux';
+        if (agent.includes('Mac OS')) return 'MacOS';
+        return 'Unknown';
+    }
+
+    getBrowser () {
+        if (typeof navigator === 'undefined' || !('userAgent' in navigator)) return 'Unknown';
+        const agent = navigator.userAgent;
+        if ('userAgentData' in navigator) {
+            const brands = JSON.stringify(navigator.userAgentData && navigator.userAgentData.brands) || '';
+            if (brands.includes('Google Chrome')) return 'Chrome';
+            if (brands.includes('Opera')) return 'Opera';
+            if (brands.includes('Microsoft Edge')) return 'Edge';
+        }
+        if (agent.includes('Edg/')) return 'Edge';
+        if (agent.includes('OPR/')) return 'Opera';
+        if (agent.includes('Chrome')) return 'Chrome';
+        if (agent.includes('Firefox')) return 'Firefox';
+        if (agent.includes('Safari')) return 'Safari';
+        return 'Unknown';
+    }
+
+    getURL () {
+        return typeof location !== 'undefined' && typeof location.href === 'string' ? location.href : '';
     }
 
     getMonitored () {
