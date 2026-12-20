@@ -449,6 +449,10 @@ class JSGenerator {
 
         case InputOpcode.LOOKS_SIZE_GET:
             return primary('Math.round(target.size)');
+        case InputOpcode.LOOKS_STRETCH_GET_X:
+            return primary('(target.stretch ? target.stretch[0] : 100)');
+        case InputOpcode.LOOKS_STRETCH_GET_Y:
+            return primary('(target.stretch ? target.stretch[1] : 100)');
         case InputOpcode.LOOKS_BACKDROP_NAME:
             return primary('stage.getCostumes()[stage.currentCostume].name');
         case InputOpcode.LOOKS_BACKDROP_NUMBER:
@@ -953,6 +957,20 @@ class JSGenerator {
             this.source += `}\n`;
             break;
         }
+        case StackOpcode.CONTROL_WAIT_OR_UNTIL: {
+            const duration = this.localVariables.next();
+            this.source += `if (${this.descendNegated(node.condition)}) {\n`;
+            this.source += `thread.timer = timer();\n`;
+            this.source += `var ${duration} = Math.max(0, 1000 * ${this.descendInputAt(node.seconds, Precedence.EXPONENT)});\n`;
+            this.requestRedraw();
+            this.yieldNotWarp();
+            this.source += `while (${this.descendNegated(node.condition)} && thread.timer.timeElapsed() < ${duration}) {\n`;
+            this.yieldStuckOrNotWarp();
+            this.source += '}\n';
+            this.source += 'thread.timer = null;\n';
+            this.source += '}\n';
+            break;
+        }
         case StackOpcode.CONTROL_WHILE:
             this.source += `while (${this.descendInputAt(node.condition, Precedence.LOWEST)}) {\n`;
             this.descendStack(node.do, new Frame(true));
@@ -1075,6 +1093,12 @@ class JSGenerator {
             break;
         case StackOpcode.LOOKS_SIZE_SET:
             this.source += `target.setSize(${this.descendInputAt(node.size, Precedence.LOWEST)});\n`;
+            break;
+        case StackOpcode.LOOKS_STRETCH_SET:
+            this.source += `target.setStretch(${this.descendInputAt(node.x, Precedence.LOWEST)}, ${this.descendInputAt(node.y, Precedence.LOWEST)});\n`;
+            break;
+        case StackOpcode.LOOKS_STRETCH_CHANGE:
+            this.source += `target.setStretch((target.stretch ? target.stretch[0] : 100) + ${this.descendInputAt(node.x, Precedence.ADDITIVE)}, (target.stretch ? target.stretch[1] : 100) + ${this.descendInputAt(node.y, Precedence.ADDITIVE)});\n`;
             break;
         case StackOpcode.LOOKS_SHOW:
             this.source += 'target.setVisible(true);\n';

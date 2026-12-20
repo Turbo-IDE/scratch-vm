@@ -377,6 +377,10 @@ class ScriptTreeGenerator {
             return new IntermediateInput(InputOpcode.LOOKS_COSTUME_NAME, InputType.STRING);
         case 'looks_size':
             return new IntermediateInput(InputOpcode.LOOKS_SIZE_GET, InputType.NUMBER_POS | InputType.NUMBER_ZERO);
+        case 'looks_stretchGetX':
+            return new IntermediateInput(InputOpcode.LOOKS_STRETCH_GET_X, InputType.NUMBER);
+        case 'looks_stretchGetY':
+            return new IntermediateInput(InputOpcode.LOOKS_STRETCH_GET_Y, InputType.NUMBER);
         case 'looks_costumes':
             return new IntermediateInput(InputOpcode.LOOKS_COSTUMES, InputType.STRING);
 
@@ -413,6 +417,20 @@ class ScriptTreeGenerator {
             return new IntermediateInput(InputOpcode.OP_GREATER, InputType.BOOLEAN, {
                 left: this.descendInputOfBlock(block, 'OPERAND1'),
                 right: this.descendInputOfBlock(block, 'OPERAND2')
+            });
+        case 'operator_gtorequal':
+            return new IntermediateInput(InputOpcode.OP_NOT, InputType.BOOLEAN, {
+                operand: new IntermediateInput(InputOpcode.OP_LESS, InputType.BOOLEAN, {
+                    left: this.descendInputOfBlock(block, 'OPERAND1'),
+                    right: this.descendInputOfBlock(block, 'OPERAND2')
+                })
+            });
+        case 'operator_ltorequal':
+            return new IntermediateInput(InputOpcode.OP_NOT, InputType.BOOLEAN, {
+                operand: new IntermediateInput(InputOpcode.OP_GREATER, InputType.BOOLEAN, {
+                    left: this.descendInputOfBlock(block, 'OPERAND1'),
+                    right: this.descendInputOfBlock(block, 'OPERAND2')
+                })
             });
         case 'operator_join':
             return this.descendVariadicOperator(
@@ -854,6 +872,11 @@ class ScriptTreeGenerator {
             return new IntermediateStackBlock(StackOpcode.CONTROL_WAIT_UNTIL, {
                 condition: this.descendInputOfBlock(block, 'CONDITION').toType(InputType.BOOLEAN)
             }, true);
+        case 'control_waitsecondsoruntil':
+            return new IntermediateStackBlock(StackOpcode.CONTROL_WAIT_OR_UNTIL, {
+                seconds: this.descendInputOfBlock(block, 'DURATION').toType(InputType.NUMBER),
+                condition: this.descendInputOfBlock(block, 'CONDITION').toType(InputType.BOOLEAN)
+            }, true);
         case 'control_while':
             return new IntermediateStackBlock(StackOpcode.CONTROL_WHILE, {
                 condition: this.descendInputOfBlock(block, 'CONDITION').toType(InputType.BOOLEAN),
@@ -1008,6 +1031,16 @@ class ScriptTreeGenerator {
         case 'looks_setsizeto':
             return new IntermediateStackBlock(StackOpcode.LOOKS_SIZE_SET, {
                 size: this.descendInputOfBlock(block, 'SIZE').toType(InputType.NUMBER)
+            });
+        case 'looks_setStretch':
+            return new IntermediateStackBlock(StackOpcode.LOOKS_STRETCH_SET, {
+                x: this.descendInputOfBlock(block, 'X').toType(InputType.NUMBER),
+                y: this.descendInputOfBlock(block, 'Y').toType(InputType.NUMBER)
+            });
+        case 'looks_changeStretch':
+            return new IntermediateStackBlock(StackOpcode.LOOKS_STRETCH_CHANGE, {
+                x: this.descendInputOfBlock(block, 'X').toType(InputType.NUMBER),
+                y: this.descendInputOfBlock(block, 'Y').toType(InputType.NUMBER)
             });
         case 'looks_show':
             return new IntermediateStackBlock(StackOpcode.LOOKS_SHOW);

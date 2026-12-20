@@ -112,9 +112,11 @@ const defaultBuiltinExtensions = {
     gsaColorUtils: () => require('../extensions/pm_imported/gsa_colorUtilBlocks'),
     gsaObjectVars: () => require('../extensions/pm_imported/gsa_objectVars'),
     gsaTempVars: () => require('../extensions/pm_imported/gsa_tempVars'),
+    tempVars: () => require('../extensions/pm_imported/gsa_tempVars'),
 
     // theshovel extensions
     theshovelCanvasEffects: () => require('../extensions/pm_imported/theshovel_canvasEffects'),
+    theshovelcanvaseffects: () => require('../extensions/pm_imported/theshovel_canvasEffects'),
     theshovelColorPicker: () => require('../extensions/pm_imported/theshovel_colorPicker'),
     theshovelCustomStyles: () => require('../extensions/pm_imported/theshovel_customStyles'),
     theshovelLzString: () => require('../extensions/pm_imported/theshovel_lzString'),

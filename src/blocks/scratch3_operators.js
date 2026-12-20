@@ -32,6 +32,8 @@ class Scratch3OperatorsBlocks {
             operator_lt: this.lt,
             operator_equals: this.equals,
             operator_gt: this.gt,
+            operator_ltorequal: this.ltorequal,
+            operator_gtorequal: this.gtorequal,
             operator_and: this.and,
             operator_or: this.or,
             operator_not: this.not,
@@ -121,6 +123,14 @@ class Scratch3OperatorsBlocks {
 
     gt (args) {
         return Cast.compare(args.OPERAND1, args.OPERAND2) > 0;
+    }
+
+    ltorequal (args) {
+        return !this.gt(args);
+    }
+
+    gtorequal (args) {
+        return !this.lt(args);
     }
 
     and (args) {

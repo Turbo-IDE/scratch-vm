@@ -108,6 +108,12 @@ class RenderedTarget extends Target {
         this.size = 100;
 
         /**
+         * PenguinMod compatibility: X/Y stretch percentage.
+         * @type {number[]}
+         */
+        this.stretch = [100, 100];
+
+        /**
          * Currently selected costume index.
          * @type {number}
          */
@@ -296,7 +302,9 @@ class RenderedTarget extends Target {
     _getRenderedDirectionAndScale () {
         // Default: no changes to `this.direction` or `this.scale`.
         let finalDirection = this.direction;
-        let finalScale = [this.size, this.size];
+        const stretchX = (this.stretch ? this.stretch[0] : 100) / 100;
+        const stretchY = (this.stretch ? this.stretch[1] : 100) / 100;
+        let finalScale = [this.size * stretchX, this.size * stretchY];
         if (this.rotationStyle === RenderedTarget.ROTATION_STYLE_NONE) {
             // Force rendered direction to be 90.
             finalDirection = 90;
@@ -304,9 +312,30 @@ class RenderedTarget extends Target {
             // Force rendered direction to be 90, and flip drawable if needed.
             finalDirection = 90;
             const scaleFlip = (this.direction < 0) ? -1 : 1;
-            finalScale = [scaleFlip * this.size, this.size];
+            finalScale = [scaleFlip * this.size * stretchX, this.size * stretchY];
         }
-        return {direction: finalDirection, scale: finalScale};
+        return {direction: finalDirection, scale: finalScale, stretch: this.stretch || [100, 100]};
+    }
+
+    /**
+     * PenguinMod compatibility: set X/Y stretch percentage.
+     * @param {number} x Horizontal stretch percent.
+     * @param {number} y Vertical stretch percent.
+     */
+    setStretch (x, y) {
+        if (this.isStage) return;
+        const nx = isFinite(x) ? x : 100;
+        const ny = isFinite(y) ? y : 100;
+        this.stretch = [nx, ny];
+        if (this.renderer) {
+            const {direction, scale} = this._getRenderedDirectionAndScale();
+            this.renderer.updateDrawableDirectionScale(this.drawableID, direction, scale);
+            if (this.visible) {
+                this.emitVisualChange();
+                this.runtime.requestRedraw();
+            }
+        }
+        this.runtime.requestTargetsUpdate(this);
     }
 
     /**

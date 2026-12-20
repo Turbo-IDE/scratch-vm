@@ -300,6 +300,10 @@ class Scratch3LooksBlocks {
             looks_cleargraphiceffects: this.clearEffects,
             looks_changesizeby: this.changeSize,
             looks_setsizeto: this.setSize,
+            looks_setStretch: this.stretchSet,
+            looks_changeStretch: this.changeStretch,
+            looks_stretchGetX: this.getStretchX,
+            looks_stretchGetY: this.getStretchY,
             looks_changestretchby: () => {}, // legacy no-op blocks
             looks_setstretchto: () => {},
             looks_gotofrontback: this.goToFrontBack,
@@ -596,6 +600,23 @@ class Scratch3LooksBlocks {
 
     getSize (args, util) {
         return Math.round(util.target.size);
+    }
+
+    stretchSet (args, util) {
+        util.target.setStretch(Cast.toNumber(args.X), Cast.toNumber(args.Y));
+    }
+
+    changeStretch (args, util) {
+        const [x, y] = util.target._getRenderedDirectionAndScale().stretch;
+        util.target.setStretch(x + Cast.toNumber(args.X), y + Cast.toNumber(args.Y));
+    }
+
+    getStretchX (args, util) {
+        return util.target._getRenderedDirectionAndScale().stretch[0];
+    }
+
+    getStretchY (args, util) {
+        return util.target._getRenderedDirectionAndScale().stretch[1];
     }
 
     getCostumes (args, util) {

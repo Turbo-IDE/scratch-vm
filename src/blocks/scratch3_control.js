@@ -30,6 +30,7 @@ class Scratch3ControlBlocks {
             control_forever: this.forever,
             control_wait: this.wait,
             control_wait_until: this.waitUntil,
+            control_waitsecondsoruntil: this.waitOrUntil,
             control_if: this.if,
             control_if_else: this.ifElse,
             control_expandableIf: this.expandableIf,
@@ -108,6 +109,22 @@ class Scratch3ControlBlocks {
         const condition = Cast.toBoolean(args.CONDITION);
         if (!condition) {
             util.yield();
+        }
+    }
+
+    waitOrUntil (args, util) {
+        const condition = Cast.toBoolean(args.CONDITION);
+        if (!condition) {
+            if (util.stackTimerNeedsInit()) {
+                const duration = Math.max(0, 1000 * Cast.toNumber(args.DURATION));
+                util.startStackTimer(duration);
+                this.runtime.requestRedraw();
+                util.yield();
+                return;
+            }
+            if (!util.stackTimerFinished()) {
+                util.yield();
+            }
         }
     }
 
