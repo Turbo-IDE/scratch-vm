@@ -163,6 +163,14 @@ const patchBlocks = function (blocks) {
         const block = blocks[id];
         if (!block || Array.isArray(block) || typeof block.opcode !== 'string') continue;
 
+        if (block.opcode === 'procedures_return' && block.inputs &&
+            Object.prototype.hasOwnProperty.call(block.inputs, 'return')) {
+            if (!Object.prototype.hasOwnProperty.call(block.inputs, 'VALUE')) {
+                block.inputs.VALUE = block.inputs.return;
+            }
+            delete block.inputs.return;
+        }
+
         // jwUnite 1-to-1 opcode remap
         const jwRemapped = JW_UNITE_REMAP[block.opcode];
         if (jwRemapped) {

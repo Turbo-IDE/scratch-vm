@@ -36,9 +36,14 @@ class Scratch3OperatorsBlocks {
             operator_ltorequal: this.ltorequal,
             operator_gtorequal: this.gtorequal,
             operator_and: this.and,
+            operator_nand: this.nand,
+            operator_nor: this.nor,
+            operator_xor: this.xor,
+            operator_xnor: this.xnor,
             operator_or: this.or,
             operator_not: this.not,
             operator_random: this.random,
+            operator_randomBoolean: this.randomBoolean,
             operator_join: this.join,
             operator_letter_of: this.letterOf,
             operator_length: this.length,
@@ -163,6 +168,24 @@ class Scratch3OperatorsBlocks {
         return true;
     }
 
+    nand (args) {
+        return !(Cast.toBoolean(args.OPERAND1) && Cast.toBoolean(args.OPERAND2));
+    }
+
+    nor (args) {
+        return !(Cast.toBoolean(args.OPERAND1) || Cast.toBoolean(args.OPERAND2));
+    }
+
+    xor (args) {
+        const operand1 = Cast.toBoolean(args.OPERAND1);
+        const operand2 = Cast.toBoolean(args.OPERAND2);
+        return operand1 ? !operand2 : operand2;
+    }
+
+    xnor (args) {
+        return !this.xor(args);
+    }
+
     or (args) {
         const count = operandCount(args);
         if (count <= 2) return Cast.toBoolean(args.OPERAND1) || Cast.toBoolean(args.OPERAND2);
@@ -179,6 +202,11 @@ class Scratch3OperatorsBlocks {
     random (args) {
         return this._random(args.FROM, args.TO);
     }
+
+    randomBoolean () {
+        return Boolean(Math.round(Math.random()));
+    }
+
     _random (from, to) { // used by compiler
         const nFrom = Cast.toNumber(from);
         const nTo = Cast.toNumber(to);

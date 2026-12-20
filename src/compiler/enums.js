@@ -372,6 +372,7 @@ const InputOpcode = {
     PROCEDURE_ARGUMENT: 'procedures.argument',
 
     CONTROL_COUNTER: 'control.counter',
+    CONTROL_INLINE_STACK_OUTPUT: 'control.inlineStackOutput',
 
     TW_KEY_LAST_PRESSED: 'tw.lastKeyPressed'
 };

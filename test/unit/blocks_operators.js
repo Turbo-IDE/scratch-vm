@@ -78,6 +78,32 @@ test('and', t => {
     t.end();
 });
 
+test('nand, nor, xor, and xnor', t => {
+    const values = [false, true];
+    for (const operand1 of values) {
+        for (const operand2 of values) {
+            t.equal(blocks.nand({OPERAND1: operand1, OPERAND2: operand2}), !(operand1 && operand2));
+            t.equal(blocks.nor({OPERAND1: operand1, OPERAND2: operand2}), !(operand1 || operand2));
+            t.equal(blocks.xor({OPERAND1: operand1, OPERAND2: operand2}), operand1 !== operand2);
+            t.equal(blocks.xnor({OPERAND1: operand1, OPERAND2: operand2}), operand1 === operand2);
+        }
+    }
+    t.end();
+});
+
+test('randomBoolean', t => {
+    const random = Math.random;
+    try {
+        Math.random = () => 0.1;
+        t.equal(blocks.randomBoolean(), false);
+        Math.random = () => 0.9;
+        t.equal(blocks.randomBoolean(), true);
+    } finally {
+        Math.random = random;
+    }
+    t.end();
+});
+
 test('or', t => {
     t.strictEqual(blocks.or({OPERAND1: true, OPERAND2: true}), true);
     t.strictEqual(blocks.or({OPERAND1: true, OPERAND2: false}), true);

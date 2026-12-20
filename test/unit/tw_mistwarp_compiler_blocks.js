@@ -118,6 +118,78 @@ test('MistWarp text and coordinate blocks compile directly', async t => {
     t.notMatch(source, /executeInCompatibilityLayer/, 'local blocks avoid compatibility fallback');
 });
 
+test('PenguinMod inline stack reporters return their embedded procedure value', async t => {
+    const vm = new VirtualMachine();
+    await vm.loadProject({
+        targets: [{
+            isStage: true,
+            name: 'Stage',
+            variables: {},
+            lists: {},
+            broadcasts: {},
+            blocks: {
+                hat: {
+                    opcode: 'event_whenflagclicked',
+                    next: 'say',
+                    parent: null,
+                    inputs: {},
+                    fields: {},
+                    topLevel: true,
+                    x: 0,
+                    y: 0
+                },
+                say: {
+                    opcode: 'looks_say',
+                    next: null,
+                    parent: 'hat',
+                    inputs: {MESSAGE: [2, 'inline']},
+                    fields: {},
+                    topLevel: false
+                },
+                inline: {
+                    opcode: 'control_inline_stack_output',
+                    next: null,
+                    parent: 'say',
+                    inputs: {SUBSTACK: [2, 'return']},
+                    fields: {},
+                    topLevel: false
+                },
+                return: {
+                    opcode: 'procedures_return',
+                    next: null,
+                    parent: 'inline',
+                    inputs: {return: [1, [10, 'PenguinMod']]},
+                    fields: {},
+                    topLevel: false
+                }
+            },
+            comments: {},
+            currentCostume: 0,
+            costumes: [],
+            sounds: [],
+            volume: 100,
+            layerOrder: 0,
+            tempo: 60,
+            videoTransparency: 50,
+            videoState: 'on',
+            textToSpeechLanguage: null
+        }],
+        monitors: [],
+        extensions: [],
+        meta: {semver: '3.0.0', vm: '3.0.0', agent: ''}
+    });
+
+    let source = '';
+    JSGenerator.testingApparatus = {report: (_generator, generated) => {
+        source += generated;
+    }};
+    vm.runtime.precompile();
+    JSGenerator.testingApparatus = null;
+
+    t.match(source, /yield\* \(function\*\(\) \{\s*return "PenguinMod";/);
+    t.end();
+});
+
 test('compiled list helpers preserve case-sensitive mode', t => {
     const globalState = {thread: {target: {runtime: {runtimeOptions: {caseSensitiveLists: true}}}}};
     const makeHelper = source => new Function(

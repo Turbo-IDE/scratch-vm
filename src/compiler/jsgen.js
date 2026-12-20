@@ -242,6 +242,7 @@ class JSGenerator {
         this.descendedIntoModulo = false;
         this.expressionTempVariables = [];
         this.isInHat = false;
+        this.inlineStackOutputDepth = 0;
 
         this.debug = this.target.runtime.debug;
 
@@ -752,6 +753,20 @@ class JSGenerator {
         case InputOpcode.CONTROL_COUNTER:
             return primary('runtime.ext_scratch3_control._counter');
 
+        case InputOpcode.CONTROL_INLINE_STACK_OUTPUT: {
+            const outerSource = this.source;
+            this.source = '(yield* (function*() {\n';
+            this.inlineStackOutputDepth++;
+            try {
+                this.descendStack(node.code, new Frame(false));
+                this.source += '})())';
+                return expression(this.source, Precedence.YIELD);
+            } finally {
+                this.source = outerSource;
+                this.inlineStackOutputDepth--;
+            }
+        }
+
         case InputOpcode.TW_KEY_LAST_PRESSED:
             return primary('runtime.ioDevices.keyboard.getLastKeyPressed()');
 
@@ -1234,7 +1249,11 @@ class JSGenerator {
             break;
         }
         case StackOpcode.PROCEDURE_RETURN:
-            this.stopScriptAndReturn(this.descendInputAt(node.value, Precedence.LOWEST));
+            if (this.inlineStackOutputDepth > 0) {
+                this.source += `return ${this.descendInputAt(node.value, Precedence.LOWEST)};\n`;
+            } else {
+                this.stopScriptAndReturn(this.descendInputAt(node.value, Precedence.LOWEST));
+            }
             break;
 
         case StackOpcode.SENSING_TIMER_RESET:

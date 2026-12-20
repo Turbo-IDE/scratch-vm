@@ -596,6 +596,12 @@ class ScriptTreeGenerator {
             return new IntermediateInput(procedureInfo.opcode, InputType.ANY, procedureInfo.inputs, procedureInfo.yields);
         }
 
+        case 'control_inline_stack_output':
+            this.script.yields = true;
+            return new IntermediateInput(InputOpcode.CONTROL_INLINE_STACK_OUTPUT, InputType.ANY, {
+                code: this.descendSubstack(block, 'SUBSTACK')
+            }, true);
+
         case 'sensing_answer':
             return new IntermediateInput(InputOpcode.SENSING_ANSWER, InputType.STRING);
 
@@ -1223,7 +1229,10 @@ class ScriptTreeGenerator {
         }
         case 'procedures_return':
             return new IntermediateStackBlock(StackOpcode.PROCEDURE_RETURN, {
-                value: this.descendInputOfBlock(block, 'VALUE')
+                value: this.descendInputOfBlock(
+                    block,
+                    Object.prototype.hasOwnProperty.call(block.inputs, 'return') ? 'return' : 'VALUE'
+                )
             });
 
         case 'sensing_resettimer':

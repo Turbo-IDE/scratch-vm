@@ -6,7 +6,12 @@ const BlockUtility = require('../../src/engine/block-utility');
 test('getPrimitives', t => {
     const rt = new Runtime();
     const c = new Control(rt);
-    t.type(c.getPrimitives(), 'object');
+    const primitives = c.getPrimitives();
+    t.type(primitives, 'object');
+    t.type(primitives.control_repeatForSeconds, 'function');
+    t.type(primitives.control_waittick, 'function');
+    t.type(primitives.control_decr_counter, 'function');
+    t.type(primitives.control_set_counter, 'function');
     t.end();
 });
 
@@ -220,7 +225,7 @@ test('stop', t => {
     t.end();
 });
 
-test('counter, incrCounter, clearCounter', t => {
+test('counter, setCounter, incrCounter, decrCounter, clearCounter', t => {
     const rt = new Runtime();
     const c = new Control(rt);
 
@@ -230,6 +235,12 @@ test('counter, incrCounter, clearCounter', t => {
     c.incrCounter();
     c.incrCounter();
     t.strictEqual(c.getCounter(), 2);
+
+    c.setCounter({VALUE: '5.5'});
+    t.strictEqual(c.getCounter(), 5.5);
+
+    c.decrCounter();
+    t.strictEqual(c.getCounter(), 4.5);
 
     c.clearCounter();
     t.strictEqual(c.getCounter(), 0);
@@ -293,5 +304,44 @@ test('wait', t => {
         `Wait block ended too early: ${timeElapsed} < ${waitTime} - ${thresholdSmall}`);
     t.ok(timeElapsed <= (waitTime + thresholdLarge),
         `Wait block ended too late: ${timeElapsed} > ${waitTime} + ${thresholdLarge}`);
+    t.end();
+});
+
+test('repeatForSeconds', t => {
+    const rt = new Runtime();
+    const c = new Control(rt);
+    const calls = [];
+    let needsInit = true;
+    let finished = false;
+    rt.requestRedraw = () => calls.push('redraw');
+    const util = {
+        stackTimerNeedsInit: () => needsInit,
+        startStackTimer: duration => calls.push(['timer', duration]),
+        stackTimerFinished: () => finished,
+        startBranch: (branch, isLoop) => calls.push(['branch', branch, isLoop]),
+        yield: () => calls.push('yield')
+    };
+
+    c.repeatForSeconds({TIMES: '1.5'}, util);
+    t.same(calls, [['timer', 1500], 'redraw', ['branch', 1, true], 'yield']);
+
+    needsInit = false;
+    calls.length = 0;
+    c.repeatForSeconds({TIMES: 1.5}, util);
+    t.same(calls, [['branch', 1, true], 'yield']);
+
+    finished = true;
+    calls.length = 0;
+    c.repeatForSeconds({TIMES: 1.5}, util);
+    t.same(calls, []);
+    t.end();
+});
+
+test('waitTick', t => {
+    const rt = new Runtime();
+    const c = new Control(rt);
+    let yielded = false;
+    c.waitTick(null, {yieldTick: () => { yielded = true; }});
+    t.equal(yielded, true);
     t.end();
 });

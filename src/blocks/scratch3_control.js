@@ -29,6 +29,8 @@ class Scratch3ControlBlocks {
             control_for_each: this.forEach,
             control_forever: this.forever,
             control_wait: this.wait,
+            control_repeatForSeconds: this.repeatForSeconds,
+            control_waittick: this.waitTick,
             control_wait_until: this.waitUntil,
             control_waitsecondsoruntil: this.waitOrUntil,
             control_if: this.if,
@@ -39,6 +41,8 @@ class Scratch3ControlBlocks {
             control_delete_this_clone: this.deleteClone,
             control_get_counter: this.getCounter,
             control_incr_counter: this.incrCounter,
+            control_decr_counter: this.decrCounter,
+            control_set_counter: this.setCounter,
             control_clear_counter: this.clearCounter,
             control_all_at_once: this.allAtOnce,
             control_switch: this.switch,
@@ -144,6 +148,24 @@ class Scratch3ControlBlocks {
         }
     }
 
+    repeatForSeconds (args, util) {
+        if (util.stackTimerNeedsInit()) {
+            const duration = Math.max(0, 1000 * Cast.toNumber(args.TIMES));
+
+            util.startStackTimer(duration);
+            this.runtime.requestRedraw();
+            util.startBranch(1, true);
+            util.yield();
+        } else if (!util.stackTimerFinished()) {
+            util.startBranch(1, true);
+            util.yield();
+        }
+    }
+
+    waitTick (_, util) {
+        util.yieldTick();
+    }
+
     if (args, util) {
         const condition = Cast.toBoolean(args.CONDITION);
         if (condition) {
@@ -229,6 +251,14 @@ class Scratch3ControlBlocks {
 
     incrCounter () {
         this._counter++;
+    }
+
+    decrCounter () {
+        this._counter--;
+    }
+
+    setCounter (args) {
+        this._counter = Cast.toNumber(args.VALUE);
     }
 
     allAtOnce (args, util) {
