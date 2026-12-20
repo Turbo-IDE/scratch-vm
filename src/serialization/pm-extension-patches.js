@@ -24,9 +24,23 @@ const BUILTIN_ID_REMAP = {
     // scratchLab_animatedText is registered as both "text" and "scratchLabAnimatedText"
     scratchLab_animatedText: 'scratchLabAnimatedText',
 
-    // Some projects saved with the old sharkpools-extensions.vercel.app host
-    // reference an ID that matches a built-in – nothing to remap, but
-    // include a URL fallback below instead.
+    // PenguinMod extension IDs whose getInfo().id differs from builtinExtensions keys
+    theshovelcanvaseffects: 'theshovelCanvasEffects',
+    tempVars: 'gsaTempVars',
+    newCanvas: 'gsaCanvas',
+    colors: 'gsaColorUtils',
+    canvas: 'gsaObjectVars',
+    shovelColorPicker: 'theshovelColorPicker',
+    shovelcss: 'theshovelCustomStyles',
+    shovellzcompresss: 'theshovelLzString',
+    profanityAPI: 'theshovelProfanity',
+    SPjavascriptV2: 'spJavascriptV2',
+    oddMessage: 'silvxrcatOddMessages',
+    Gamepad: 'gamepadExtension',
+    xeltallivclipblend: 'xelttalivClippingBlending',
+    iygPerlin: 'iygPerlinNoise',
+    lmsTempVars2: 'lilyTempVars2',
+    lmsutilsblocks: 'lmsUtilsBlocks'
 };
 
 // ---------------------------------------------------------------------------
@@ -45,7 +59,7 @@ const FALLBACK_URLS = {
     dt_cameracontrols: 'https://sharkpool-sp.github.io/SharkPools-Extensions/extension-code/Camera-Controls.js',
 
     // fr_3d
-    fr_3d: 'https://sharkpool-sp.github.io/SharkPools-Extensions/extension-code/fr_3d.js',
+    fr_3d: 'https://sharkpool-sp.github.io/SharkPools-Extensions/extension-code/fr_3d.js'
 };
 
 // ---------------------------------------------------------------------------
@@ -102,7 +116,7 @@ const GRIFFPATCH_URL = 'https://extensions.turbowarp.org/box2d.js';
  * @param {Map<string, string>} extensionURLs  mutable — may gain new entries
  * @returns {string[]} patched ID array
  */
-function patchExtensionIDs (extensionIDs, extensionURLs) {
+const patchExtensionIDs = function (extensionIDs, extensionURLs) {
     const ids = Array.from(extensionIDs);
     const result = [];
 
@@ -133,7 +147,7 @@ function patchExtensionIDs (extensionIDs, extensionURLs) {
     }
 
     return result;
-}
+};
 
 /**
  * Rewrite block opcodes inside a parsed target's blocks object.
@@ -142,7 +156,7 @@ function patchExtensionIDs (extensionIDs, extensionURLs) {
  *
  * @param {object} blocks  raw blocks object from deserialized JSON
  */
-function patchBlocks (blocks) {
+const patchBlocks = function (blocks) {
     if (!blocks || typeof blocks !== 'object') return;
 
     for (const id of Object.keys(blocks)) {
@@ -168,6 +182,6 @@ function patchBlocks (blocks) {
             block.opcode = opFix;
         }
     }
-}
+};
 
 module.exports = {patchExtensionIDs, patchBlocks};

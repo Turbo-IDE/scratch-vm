@@ -980,7 +980,10 @@ class VirtualMachine extends EventEmitter {
                     url = defaultExtensionURLs[extensionID];
                 }
                 if (!url) {
-                    throw new Error(`Unknown extension: ${extensionID}`);
+                    const error = new Error(`Unknown extension: ${extensionID}`);
+                    log.warn(`Skipping unknown extension ${extensionID}`, error);
+                    this.emit('EXTENSION_LOAD_ERROR', {extensionID, url: null, error});
+                    continue;
                 }
                 if (await this.securityManager.canLoadExtensionFromProject(url)) {
                     extensionPromises.push(this.extensionManager.loadExtensionURL(url).catch(error => {
