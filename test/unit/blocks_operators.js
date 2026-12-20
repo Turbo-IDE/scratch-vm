@@ -36,6 +36,8 @@ test('MistWarp numeric helpers', t => {
     t.strictEqual(blocks.clamp({NUM: 12, MIN: 0, MAX: 10}), 10);
     t.strictEqual(blocks.min({NUM1: 8, NUM2: 3, NUM3: 5, mutation: {itemcount: 3}}), 3);
     t.strictEqual(blocks.max({NUM1: 8, NUM2: 3, NUM3: 12, mutation: {itemcount: 3}}), 12);
+    t.strictEqual(blocks.lerpFunc({ONE: 10, TWO: 20, AMOUNT: 0.25}), 12.5);
+    t.strictEqual(blocks.constrainnumber({inp: 12, min: 0, max: 10}), 10);
     t.end();
 });
 
@@ -53,6 +55,12 @@ test('equals', t => {
     t.strictEqual(blocks.equals({OPERAND1: '2', OPERAND2: '1'}), false);
     t.strictEqual(blocks.equals({OPERAND1: '1', OPERAND2: '1'}), true);
     t.strictEqual(blocks.equals({OPERAND1: 'あ', OPERAND2: 'ア'}), false);
+    t.end();
+});
+
+test('not equals', t => {
+    t.strictEqual(blocks.notequals({OPERAND1: '1', OPERAND2: '2'}), true);
+    t.strictEqual(blocks.notequals({OPERAND1: '1', OPERAND2: '1'}), false);
     t.end();
 });
 

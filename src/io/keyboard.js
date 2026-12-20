@@ -44,6 +44,9 @@ class Keyboard {
          * @type{Array.<string>}
          */
         this._keysPressed = [];
+        this._keysHit = [];
+        this._keysHitOnStep = Object.create(null);
+        this._keyHitStepCounter = 0;
         /**
          * Reference to the owning Runtime.
          * Can be used, for example, to activate hats.
@@ -57,6 +60,12 @@ class Keyboard {
          * Set of Scratch keys used by the project.
          */
         this._usedKeys = new Set();
+        this.runtime.on('RUNTIME_STEP_END', () => {
+            this._keysHit = this._keysHit.filter(key =>
+                this._keyHitStepCounter <= this._keysHitOnStep[key]
+            );
+            this._keyHitStepCounter++;
+        });
     }
 
     /**
@@ -171,6 +180,8 @@ class Keyboard {
             // If not already present, add to the list.
             if (index < 0) {
                 this._keysPressed.push(scratchKey);
+                this._keysHit.push(scratchKey);
+                this._keysHitOnStep[scratchKey] = this._keyHitStepCounter;
             }
         } else if (index > -1) {
             // If already present, remove from the list.
@@ -204,6 +215,14 @@ class Keyboard {
         const scratchKey = this._keyArgToScratchKey(keyArg);
         this._usedKeys.add(scratchKey);
         return this._keysPressed.indexOf(scratchKey) > -1;
+    }
+
+    getKeyIsHit (keyArg) {
+        if (keyArg === 'any') {
+            return this._keysHit.length > 0;
+        }
+        const scratchKey = this._keyArgToScratchKey(keyArg);
+        return this._keysHit.indexOf(scratchKey) > -1;
     }
 
     // tw: expose last pressed key

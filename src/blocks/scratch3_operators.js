@@ -31,6 +31,7 @@ class Scratch3OperatorsBlocks {
             operator_divide: this.divide,
             operator_lt: this.lt,
             operator_equals: this.equals,
+            operator_notequal: this.notequals,
             operator_gt: this.gt,
             operator_ltorequal: this.ltorequal,
             operator_gtorequal: this.gtorequal,
@@ -53,6 +54,8 @@ class Scratch3OperatorsBlocks {
             operator_max: this.max,
             operator_mod: this.mod,
             operator_pi: this.pi,
+            operator_lerpFunc: this.lerpFunc,
+            operator_constrainnumber: this.constrainnumber,
             operator_newline: this.newline,
             operator_round: this.round,
             operator_mathop: this.mathop
@@ -119,6 +122,24 @@ class Scratch3OperatorsBlocks {
 
     equals (args) {
         return Cast.compare(args.OPERAND1, args.OPERAND2) === 0;
+    }
+
+    notequals (args) {
+        return !this.equals(args);
+    }
+
+    lerpFunc (args) {
+        const from = Cast.toNumber(args.ONE);
+        const to = Cast.toNumber(args.TWO);
+        const amount = Cast.toNumber(args.AMOUNT);
+        return ((to - from) * amount) + from;
+    }
+
+    constrainnumber (args) {
+        return Math.min(
+            Math.max(Cast.toNumber(args.inp), Cast.toNumber(args.min)),
+            Cast.toNumber(args.max)
+        );
     }
 
     gt (args) {

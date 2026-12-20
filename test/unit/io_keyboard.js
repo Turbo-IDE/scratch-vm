@@ -9,6 +9,7 @@ test('spec', t => {
     t.type(k, 'object');
     t.type(k.postData, 'function');
     t.type(k.getKeyIsDown, 'function');
+    t.type(k.getKeyIsHit, 'function');
     t.end();
 });
 
@@ -39,6 +40,22 @@ test('letter key', t => {
     t.strictEquals(k.getKeyIsDown('a'), true);
     t.strictEquals(k.getKeyIsDown('A'), true);
     t.strictEquals(k.getKeyIsDown('any'), true);
+    t.end();
+});
+
+test('key hit is limited to the press step', t => {
+    const rt = new Runtime();
+    const k = new Keyboard(rt);
+
+    k.postData({key: 'a', isDown: true});
+    t.strictEquals(k.getKeyIsHit('a'), true);
+    t.strictEquals(k.getKeyIsHit('any'), true);
+
+    rt.emit('RUNTIME_STEP_END');
+    t.strictEquals(k.getKeyIsHit('a'), true);
+    rt.emit('RUNTIME_STEP_END');
+    t.strictEquals(k.getKeyIsHit('a'), false);
+    t.strictEquals(k.getKeyIsHit('any'), false);
     t.end();
 });
 

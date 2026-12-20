@@ -65,6 +65,8 @@ class Scratch3SensingBlocks {
             sensing_setdragmode: this.setDragMode,
             sensing_mousedown: this.getMouseDown,
             sensing_keypressed: this.getKeyPressed,
+            sensing_keyhit: this.keyHit,
+            sensing_set_of: this.setOf,
             sensing_current: this.current,
             sensing_dayssince2000: this.daysSince2000,
             sensing_loudness: this.getLoudness,
@@ -345,6 +347,52 @@ class Scratch3SensingBlocks {
 
         // Otherwise, 0
         return 0;
+    }
+
+    keyHit (args, util) {
+        return util.ioQuery('keyboard', 'getKeyIsHit', [args.KEY_OPTION]);
+    }
+
+    setOf (args, util) {
+        const targetName = Cast.toString(args.OBJECT);
+        const target = targetName === '_stage_' ?
+            this.runtime.getTargetForStage() :
+            targetName === '_myself_' ? util.target : this.runtime.getSpriteTargetByName(targetName);
+        if (!target) return;
+
+        const value = args.VALUE;
+        switch (args.PROPERTY) {
+        case 'x position':
+            target.setXY(Cast.toNumber(value), target.y);
+            break;
+        case 'y position':
+            target.setXY(target.x, Cast.toNumber(value));
+            break;
+        case 'direction':
+            target.setDirection(Cast.toNumber(value));
+            break;
+        case 'size':
+            target.setSize(Cast.toNumber(value));
+            break;
+        case 'volume':
+            this.runtime.ext_scratch3_sound._updateVolume(Cast.toNumber(value), {target});
+            break;
+        case 'costume':
+        case 'costume #':
+        case 'costume name':
+            this.runtime.ext_scratch3_looks._setCostume(target, value);
+            break;
+        case 'backdrop':
+        case 'backdrop #':
+        case 'backdrop name':
+            this.runtime.ext_scratch3_looks._setBackdrop(target, value);
+            break;
+        default: {
+            const variable = target.lookupVariableByNameAndType(args.PROPERTY, '', true);
+            if (variable) variable.value = value;
+            break;
+        }
+        }
     }
 
     getUsername (args, util) {

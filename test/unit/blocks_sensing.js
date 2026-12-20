@@ -9,6 +9,27 @@ test('getPrimitives', t => {
     const rt = new Runtime();
     const s = new Sensing(rt);
     t.type(s.getPrimitives(), 'object');
+    t.type(s.getPrimitives().sensing_keyhit, 'function');
+    t.type(s.getPrimitives().sensing_set_of, 'function');
+    t.end();
+});
+
+test('set sprite property', t => {
+    const rt = new Runtime();
+    const s = new Sensing(rt);
+    const target = {
+        x: 5,
+        y: 10,
+        setXY: function (x, y) {
+            this.x = x;
+            this.y = y;
+        }
+    };
+    rt.getSpriteTargetByName = () => target;
+
+    s.setOf({OBJECT: 'Sprite1', PROPERTY: 'x position', VALUE: '42'}, {target});
+    t.strictEqual(target.x, 42);
+    t.strictEqual(target.y, 10);
     t.end();
 });
 
