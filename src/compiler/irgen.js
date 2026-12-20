@@ -696,6 +696,29 @@ class ScriptTreeGenerator {
         case 'tw_getLastKeyPressed':
             return new IntermediateInput(InputOpcode.TW_KEY_LAST_PRESSED, InputType.STRING);
 
+        case 'operator_trueBoolean':
+            return this.createConstantInput(true);
+
+        case 'operator_falseBoolean':
+            return this.createConstantInput(false);
+
+        case 'operator_notequal': {
+            return new IntermediateInput(InputOpcode.OP_NOT, InputType.BOOLEAN, {
+                operand: new IntermediateInput(InputOpcode.OP_EQUALS, InputType.BOOLEAN, {
+                    left: this.descendInputOfBlock(block, 'OPERAND1'),
+                    right: this.descendInputOfBlock(block, 'OPERAND2')
+                })
+            });
+        }
+
+        case 'control_if_return_else_return': {
+            return new IntermediateInput(InputOpcode.OP_IF, InputType.ANY, {
+                condition: this.descendInputOfBlock(block, 'boolean').toType(InputType.BOOLEAN),
+                ifTrue: this.descendInputOfBlock(block, 'TEXT1'),
+                ifFalse: this.descendInputOfBlock(block, 'TEXT2')
+            });
+        }
+
         default: {
             const opcodeFunction = this.runtime.getOpcodeFunction(block.opcode);
             if (opcodeFunction) {

@@ -310,6 +310,7 @@ const InputOpcode = {
     OP_LETTER_OF: 'op.letterOf',
     OP_LETTERS_OF: 'op.lettersOf',
     OP_INDEX_OF: 'op.indexOf',
+    OP_IF: 'op.if',
     OP_CHANGE_CASE: 'op.changeCase',
     OP_REPEAT: 'op.repeat',
     OP_REPLACE: 'op.replace',

@@ -625,6 +625,8 @@ class JSGenerator {
             return expression(`!${at(node.operand, Precedence.UNARY)}`, Precedence.UNARY);
         case InputOpcode.OP_OR:
             return binary(at(node.left, Precedence.OR), '||', at(node.right, Precedence.AND), Precedence.OR);
+        case InputOpcode.OP_IF:
+            return expression(`${at(node.condition, Precedence.LOWEST)} ? ${at(node.ifTrue, Precedence.CONDITIONAL)} : ${at(node.ifFalse, Precedence.CONDITIONAL)}`, Precedence.CONDITIONAL);
         case InputOpcode.OP_RANDOM:
             if (node.useInts) {
                 return primary(`randomInt(${argument(node.low)}, ${argument(node.high)})`);
